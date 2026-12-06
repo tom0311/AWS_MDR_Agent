@@ -1,0 +1,42 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Local state (deployment data)
+.mdr-state.json
+dist/
+build/
+
+# CDK
+cdk.out/
+.cdk.staging/
+
+# Node / Frontend
+node_modules/
+frontend/node_modules/
+frontend/dist/
+.vite/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env
+.env
+.env.local
+
+# custom
+*.log
+*.mp4
+*.zip
+*.7z
+*.txt
+!requirements*.txt
+

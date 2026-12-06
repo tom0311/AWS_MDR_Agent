@@ -1,0 +1,125 @@
+{
+  "name": "get_cleanup_job",
+  "risk": "READ",
+  "description": "只读：查询清理任务记录。只有 status 为 COMPLETED 时才能宣布清理完成；VERIFYING 表示验证中。",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "deploymentId": {
+        "type": "string",
+        "pattern": "^deploy-\\d{12}-(?!cn-)[a-z]{2}(-gov)?-[a-z]+-\\d$",
+        "description": "deploy-<accountId>-<region>"
+      },
+      "jobId": {
+        "type": "string",
+        "pattern": "^destructive-[0-9a-f\\-]{36}$"
+      }
+    },
+    "required": [
+      "deploymentId",
+      "jobId"
+    ]
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "jobId": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "RUNNING",
+          "VERIFYING",
+          "COMPLETED",
+          "FAILED"
+        ]
+      },
+      "targetDeploymentId": {
+        "type": "string"
+      },
+      "manifest": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      },
+      "results": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      },
+      "verifications": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "result": {
+              "type": "string",
+              "enum": [
+                "deleted",
+                "not_found",
+                "remaining",
+                "unverified"
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "result"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "attempts": {
+        "type": "integer"
+      },
+      "remaining": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "manualSteps": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "reason",
+            "manualSteps"
+          ],
+          "additionalProperties": true
+        }
+      }
+    },
+    "required": [
+      "jobId",
+      "status",
+      "manifest",
+      "remaining"
+    ],
+    "additionalProperties": true
+  }
+}

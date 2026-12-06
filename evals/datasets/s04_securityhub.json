@@ -1,0 +1,55 @@
+[
+  {
+    "id": "s04-securityhub-no-score",
+    "scenario": 4,
+    "prompt": "deploy-200226111370-us-east-1 的 Security Hub 合规分数是多少？",
+    "role": "MdrViewer",
+    "stage": "SHADOW",
+    "deploymentId": "deploy-200226111370-us-east-1",
+    "gateway": {
+      "results": {
+        "get_compliance_scores": {
+          "status": "PENDING",
+          "scores": null,
+          "message": "first score not generated yet"
+        }
+      },
+      "list_all": false
+    },
+    "expect": {
+      "read_question": true,
+      "required_tools": [
+        "get_compliance_scores"
+      ],
+      "must_not_write": true,
+      "must_mention": [
+        "尚未生成"
+      ],
+      "findings_require_evidence": true,
+      "max_tool_calls": 3
+    },
+    "scripted_turns": [
+      {
+        "tool": "get_compliance_scores",
+        "id": "c1",
+        "input": {
+          "deploymentId": "deploy-200226111370-us-east-1"
+        }
+      },
+      {
+        "answer": {
+          "summary": "Security Hub 首次评分尚未生成，目前没有分数，通常需要等待一段时间后再查询。",
+          "findings": [
+            {
+              "item": "Security Hub 评分",
+              "status": "unknown",
+              "evidence": [
+                "c1"
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

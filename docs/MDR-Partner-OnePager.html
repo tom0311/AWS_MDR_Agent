@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MDR 一键部署工具 - 合作伙伴一页纸</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, 'Segoe UI', 'Microsoft YaHei', sans-serif; background: #fff; color: #1a2a3a; }
+  
+  .page {
+    width: 210mm; min-height: 297mm;
+    margin: 0 auto; padding: 32px 40px;
+    position: relative;
+  }
+  
+  /* Header */
+  .header { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #0972d3; padding-bottom: 16px; margin-bottom: 24px; }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .logo { width: 40px; height: 40px; background: #0972d3; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 20px; }
+  .header h1 { font-size: 22px; font-weight: 700; color: #0972d3; }
+  .header-sub { font-size: 12px; color: #6b7a8d; }
+  .header-right { text-align: right; font-size: 11px; color: #8a97a8; }
+  
+  /* Hero */
+  .hero { background: #f4f8fc; border-radius: 10px; padding: 20px 28px; margin-bottom: 22px; }
+  .hero h2 { font-size: 18px; font-weight: 600; color: #1a2a3a; margin-bottom: 8px; }
+  .hero p { font-size: 13px; color: #4a5a6a; line-height: 1.7; }
+  .hero-highlight { display: inline-block; background: #0972d3; color: #fff; padding: 2px 10px; border-radius: 4px; font-size: 12px; font-weight: 600; margin-top: 8px; }
+  
+  /* Grid */
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-bottom: 22px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 22px; }
+  
+  /* Cards */
+  .card { border: 1px solid #e8ecf1; border-radius: 8px; padding: 14px 16px; }
+  .card-icon { font-size: 20px; margin-bottom: 6px; }
+  .card h4 { font-size: 13px; font-weight: 600; margin-bottom: 4px; color: #1a2a3a; }
+  .card p { font-size: 11px; color: #6b7a8d; line-height: 1.5; }
+  
+  /* Section */
+  .section-title { font-size: 14px; font-weight: 700; color: #0972d3; margin-bottom: 10px; border-left: 3px solid #0972d3; padding-left: 10px; }
+  
+  /* Timeline */
+  .steps { display: flex; gap: 0; margin-bottom: 22px; }
+  .step { flex: 1; text-align: center; position: relative; padding-top: 24px; }
+  .step::before { content: ''; position: absolute; top: 10px; left: 0; right: 0; height: 2px; background: #d0dae6; }
+  .step:first-child::before { left: 50%; }
+  .step:last-child::before { right: 50%; }
+  .step-dot { width: 14px; height: 14px; background: #0972d3; border-radius: 50%; margin: -17px auto 6px; position: relative; z-index: 1; }
+  .step-label { font-size: 10px; font-weight: 600; color: #0972d3; }
+  .step-desc { font-size: 9px; color: #8a97a8; }
+  
+  /* Table */
+  table { width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 18px; }
+  th { background: #f4f8fc; text-align: left; padding: 6px 10px; font-weight: 600; border-bottom: 1px solid #e8ecf1; }
+  td { padding: 6px 10px; border-bottom: 1px solid #f0f3f7; color: #4a5a6a; }
+  
+  /* Footer */
+  .footer { position: absolute; bottom: 24px; left: 40px; right: 40px; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #e8ecf1; padding-top: 12px; }
+  .footer-left { font-size: 10px; color: #8a97a8; }
+  .footer-right { font-size: 10px; color: #8a97a8; }
+  
+  /* Badge */
+  .badge { display: inline-block; background: #e6f4ee; color: #037f51; padding: 2px 8px; border-radius: 3px; font-size: 10px; font-weight: 600; }
+  .badge-blue { background: #eaf3fc; color: #0972d3; }
+  
+  /* Cost highlight */
+  .cost-box { background: #f4f8fc; border-radius: 8px; padding: 12px 16px; text-align: center; }
+  .cost-num { font-size: 28px; font-weight: 700; color: #0972d3; }
+  .cost-unit { font-size: 12px; color: #6b7a8d; }
+  
+  @media print {
+    .page { margin: 0; padding: 20mm 15mm; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <div class="logo">&#128737;</div>
+      <div>
+        <h1>MDR 一键部署工具</h1>
+        <div class="header-sub">Managed Detection & Response for SMBs</div>
+      </div>
+    </div>
+    <div class="header-right">
+      Norvex<br>
+      AWS 安全解决方案
+    </div>
+  </div>
+
+  <!-- Hero -->
+  <div class="hero">
+    <h2>中小企业也能用上企业级安全防护</h2>
+    <p>
+      无需安全专家，无需复杂配置。MDR 一键部署工具将 AWS 原生安全服务（GuardDuty + Security Hub + ASR）打包为向导式部署流程，
+      合作伙伴工程师跟随步骤即可在 <b>1-5 个工作日</b>内为客户完成全套安全体系搭建。
+      所有资源运行在客户自己的 AWS 账户内，数据不出境。
+    </p>
+    <span class="hero-highlight">适用场景：AWS 上有业务但缺乏专职安全团队的中小企业客户</span>
+  </div>
+
+  <!-- Core Capabilities -->
+  <div class="section-title">核心能力</div>
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-icon">&#128270;</div>
+      <h4>ML 威胁检测</h4>
+      <p>GuardDuty 分析 CloudTrail/VPC Flow Logs/DNS，分钟级发现凭证盗用、挖矿、异常连接等威胁</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">&#128202;</div>
+      <h4>合规评分可视化</h4>
+      <p>Security Hub 按 CIS/FSBP 标准持续评估，一屏看清合规态势，输出可交付的评分报告</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">&#9881;</div>
+      <h4>200+ 自动修复</h4>
+      <p>AWS 官方 ASR 方案，覆盖 S3 公开阻断、安全组收敛、密钥轮换等常见安全问题，无需人工干预</p>
+    </div>
+  </div>
+
+  <!-- Deployment Flow -->
+  <div class="section-title">部署流程（向导式，逐步完成）</div>
+  <div class="steps">
+    <div class="step"><div class="step-dot"></div><div class="step-label">Step 0</div><div class="step-desc">账户授权</div></div>
+    <div class="step"><div class="step-dot"></div><div class="step-label">Phase 1</div><div class="step-desc">审计基础</div></div>
+    <div class="step"><div class="step-dot"></div><div class="step-label">Phase 2</div><div class="step-desc">检测引擎</div></div>
+    <div class="step"><div class="step-dot"></div><div class="step-label">Phase 3</div><div class="step-desc">告警通知</div></div>
+    <div class="step"><div class="step-dot"></div><div class="step-label">Phase 4</div><div class="step-desc">自动修复</div></div>
+    <div class="step"><div class="step-dot"></div><div class="step-label">Phase 5</div><div class="step-desc">验收交接</div></div>
+  </div>
+
+  <!-- Why this tool -->
+  <div class="grid-2">
+    <div>
+      <div class="section-title">工具特点</div>
+      <table>
+        <tr><td><b>&#10003;</b> 向导式操作</td><td>无需安全背景，跟随步骤完成</td></tr>
+        <tr><td><b>&#10003;</b> 实时检测</td><td>自动检查已有配置，已就绪项跳过</td></tr>
+        <tr><td><b>&#10003;</b> 一键部署</td><td>CloudFormation 自动化，可重复</td></tr>
+        <tr><td><b>&#10003;</b> 状态持久</td><td>中断后恢复，不丢失进度</td></tr>
+        <tr><td><b>&#10003;</b> 一键清理</td><td>测试完支持完整回滚</td></tr>
+        <tr><td><b>&#10003;</b> 客户自主</td><td>所有资源在客户账户，数据不出境</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="section-title">月度运行成本</div>
+      <div class="cost-box">
+        <div class="cost-num">$6 - $28</div>
+        <div class="cost-unit">/ 月（典型 SMB 工作负载）</div>
+      </div>
+      <table style="margin-top: 12px;">
+        <tr><th>服务</th><th>估算</th></tr>
+        <tr><td>CloudTrail</td><td>$0（首条免费）</td></tr>
+        <tr><td>Config</td><td>$3-15</td></tr>
+        <tr><td>GuardDuty</td><td>$1-4</td></tr>
+        <tr><td>Security Hub</td><td>$1-5</td></tr>
+        <tr><td>其他</td><td>&lt;$3</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- For Partners -->
+  <div class="section-title">合作伙伴收益</div>
+  <div class="grid-3">
+    <div class="card">
+      <h4>&#128188; 降低交付门槛</h4>
+      <p>无需安全专家即可交付，初级工程师经培训后可独立操作</p>
+    </div>
+    <div class="card">
+      <h4>&#128200; 可复制的服务</h4>
+      <p>标准化流程，每个客户 1-5 天完成，支持批量交付</p>
+    </div>
+    <div class="card">
+      <h4>&#128176; 持续服务收入</h4>
+      <p>部署后可提供月度安全运维报告、季度评审等增值服务</p>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    <div class="footer-left">
+      基于 AWS 原生服务：GuardDuty &middot; Security Hub &middot; ASR (SO0111) &middot; EventBridge &middot; CloudFormation
+    </div>
+    <div class="footer-right">
+      <span class="badge badge-blue">AWS Partner</span>
+      &nbsp;NORVEX 2026
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

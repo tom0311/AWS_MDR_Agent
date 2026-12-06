@@ -1,0 +1,232 @@
+:root {
+  --navy: #232f3e;
+  --navy2: #37475a;
+  --primary: #0972d3;
+  --orange: #ff9900;
+  --green: #037f51;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: #f4f6fa;
+  -webkit-font-smoothing: antialiased;
+}
+
+.app-layout {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  min-height: 100vh;
+}
+
+/* Sidebar */
+.sidebar {
+  background: linear-gradient(180deg, #0a1628 0%, #0f1f38 100%);
+  color: #fff;
+  padding: 24px 0;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  box-shadow: 2px 0 12px rgba(0, 0, 0, 0.15);
+}
+
+.sidebar .brand {
+  padding: 0 24px 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  margin-bottom: 18px;
+}
+
+.sidebar .brand-logo {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.sidebar .brand-badge {
+  width: 36px;
+  height: 36px;
+  background: linear-gradient(135deg, var(--orange), #ffb84d);
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--navy);
+  font-size: 17px;
+  box-shadow: 0 2px 8px rgba(255, 153, 0, 0.3);
+}
+
+.sidebar .brand-sub {
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 11.5px;
+  margin-top: 7px;
+  line-height: 1.5;
+}
+
+.sidebar .deploy-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 11px;
+  color: #5edba0;
+  background: rgba(3, 127, 81, 0.2);
+  padding: 4px 10px;
+  border-radius: 20px;
+  border: 1px solid rgba(94, 219, 160, 0.2);
+}
+
+/* Step Nav */
+.step-list {
+  list-style: none;
+  padding: 0 12px;
+}
+
+.step-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  position: relative;
+  color: rgba(255, 255, 255, 0.65);
+  margin-bottom: 2px;
+}
+
+.step-item:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.step-item.active {
+  background: rgba(9, 114, 211, 0.18);
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(9, 114, 211, 0.3);
+}
+
+.step-item.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  background: var(--orange);
+  border-radius: 2px;
+}
+
+.step-item.done {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.step-dot {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.step-item.done .step-dot {
+  background: #5edba0;
+  border-color: #5edba0;
+  color: var(--navy);
+  box-shadow: 0 0 6px rgba(94, 219, 160, 0.4);
+}
+
+.step-item.active .step-dot {
+  border-color: var(--orange);
+  color: var(--orange);
+  box-shadow: 0 0 6px rgba(255, 153, 0, 0.3);
+}
+
+.step-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.step-text .title {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.step-text .desc {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.4);
+  margin-top: 2px;
+}
+
+.step-item.active .step-text .desc {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* Main content */
+.main-area {
+  overflow-y: auto;
+  height: 100vh;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid #dde3ec;
+  padding: 15px 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.content-area {
+  padding: 34px 40px 80px;
+  max-width: 940px;
+}
+
+.page-kicker {
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.page-title {
+  font-size: 25px;
+  font-weight: 700;
+  margin: 6px 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.page-desc {
+  color: #4a5a70;
+  font-size: 14.5px;
+  max-width: 660px;
+}
+
+/* Footer nav */
+.footer-nav {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 28px;
+  padding-top: 22px;
+  border-top: 1px solid #dde3ec;
+}

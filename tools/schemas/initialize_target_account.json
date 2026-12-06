@@ -1,0 +1,66 @@
+{
+  "name": "initialize_target_account",
+  "risk": "CHANGE",
+  "description": "创建部署记录并生成 External ID。",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "deploymentId": {
+        "type": "string",
+        "pattern": "^deploy-\\d{12}-(?!cn-)[a-z]{2}(-gov)?-[a-z]+-\\d$",
+        "description": "deploy-<accountId>-<region>"
+      },
+      "idempotencyKey": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+      },
+      "approvalId": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9\\-]{8,64}$"
+      },
+      "accountId": {
+        "type": "string",
+        "pattern": "^\\d{12}$"
+      },
+      "region": {
+        "type": "string",
+        "pattern": "^(?!cn-)[a-z]{2}(-gov)?-[a-z]+-\\d$"
+      }
+    },
+    "required": [
+      "deploymentId",
+      "idempotencyKey",
+      "approvalId",
+      "accountId",
+      "region"
+    ]
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "deploymentId": {
+        "type": "string"
+      },
+      "roleArn": {
+        "type": "string"
+      },
+      "templateUrl": {
+        "type": "string"
+      },
+      "externalId": {
+        "type": "string"
+      },
+      "recovered": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "deploymentId",
+      "roleArn",
+      "templateUrl",
+      "externalId"
+    ],
+    "additionalProperties": true
+  }
+}

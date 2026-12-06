@@ -1,0 +1,7 @@
+# AgentCore Runtime dependencies (task 17.1). Keep in sync with requirements-dev.txt,
+# except ADOT, which only the Runtime needs (OTEL export to CloudWatch, task 17.8).
+strands-agents==1.69.0
+bedrock-agentcore==1.30.0
+boto3==1.44.18
+PyJWT[crypto]==2.15.1
+aws-opentelemetry-distro==0.24.0

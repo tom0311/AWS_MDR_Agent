@@ -1,0 +1,63 @@
+{
+  "name": "get_health_checks",
+  "risk": "READ",
+  "description": "端到端健康检查。",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "deploymentId": {
+        "type": "string",
+        "pattern": "^deploy-\\d{12}-(?!cn-)[a-z]{2}(-gov)?-[a-z]+-\\d$",
+        "description": "deploy-<accountId>-<region>"
+      }
+    },
+    "required": [
+      "deploymentId"
+    ]
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "checks": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "passed": {
+              "type": "boolean"
+            },
+            "detail": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "passed",
+            "detail"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "totalChecks": {
+        "type": "integer"
+      },
+      "passedChecks": {
+        "type": "integer"
+      },
+      "allPassed": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "checks",
+      "totalChecks",
+      "passedChecks",
+      "allPassed"
+    ],
+    "additionalProperties": true
+  }
+}

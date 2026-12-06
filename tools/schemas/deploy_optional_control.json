@@ -1,0 +1,56 @@
+{
+  "name": "deploy_optional_control",
+  "risk": "CHANGE",
+  "description": "启用一项可选加固。",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "deploymentId": {
+        "type": "string",
+        "pattern": "^deploy-\\d{12}-(?!cn-)[a-z]{2}(-gov)?-[a-z]+-\\d$",
+        "description": "deploy-<accountId>-<region>"
+      },
+      "idempotencyKey": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+      },
+      "approvalId": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9\\-]{8,64}$"
+      },
+      "item": {
+        "type": "string",
+        "enum": [
+          "s3_public_block",
+          "ebs_encryption",
+          "password_policy",
+          "access_analyzer"
+        ]
+      }
+    },
+    "required": [
+      "deploymentId",
+      "idempotencyKey",
+      "approvalId",
+      "item"
+    ]
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "description": "done"
+      },
+      "message": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "status",
+      "message"
+    ],
+    "additionalProperties": true
+  }
+}

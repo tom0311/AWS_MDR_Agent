@@ -1,0 +1,1 @@
+"""mdr-destructive-tools Lambda."""

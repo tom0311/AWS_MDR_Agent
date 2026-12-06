@@ -1,0 +1,41 @@
+# Development and test dependencies (Phase 0, task 1.2).
+# Python 3.13, matching the Lambda runtime (Runtime.PYTHON_3_13 in infra/stacks/bootstrap_stack.py).
+# Versions pinned from `.venv/bin/pip freeze`.
+#
+# Setup:
+#   uv python install 3.13
+#   "$(uv python find 3.13)" -m venv .venv
+#   .venv/bin/pip install -r requirements-dev.txt
+
+-r requirements.txt
+
+# CDK (ranges in requirements.txt, pinned here)
+aws-cdk-lib==2.278.0
+aws-cdk.aws-lambda-python-alpha==2.278.0a0
+constructs==10.8.1
+
+# AWS SDK
+boto3==1.44.18
+botocore==1.44.18
+
+# Local dev server
+fastapi==0.165.1
+uvicorn==0.55.0
+
+# Tests
+pytest==9.2.0
+hypothesis==6.170.28
+httpx==0.29.0
+
+# Phase 2: local Cedar policy evaluation and Cognito JWT verification
+cedarpy==4.12.2
+PyJWT[crypto]==2.15.1
+
+# Phase 3: AgentCore Runtime agent (same pins as agent/requirements.txt)
+strands-agents==1.69.0
+bedrock-agentcore==1.30.0
+
+# Secret scanning (task 11.1)
+detect-secrets==1.5.0
+# moto 5.x ships securityhub and guardduty mocks without a separate extra.
+moto[dynamodb,sts,cloudformation,ec2,logs,iam,sns,s3,guardduty]==5.2.6

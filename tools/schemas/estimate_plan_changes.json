@@ -1,0 +1,199 @@
+{
+  "name": "estimate_plan_changes",
+  "risk": "READ",
+  "description": "只读预估 P1–P4 部署将执行的动作。",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "deploymentId": {
+        "type": "string",
+        "pattern": "^deploy-\\d{12}-(?!cn-)[a-z]{2}(-gov)?-[a-z]+-\\d$",
+        "description": "deploy-<accountId>-<region>"
+      },
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "guardduty_frequency": {
+            "type": "string",
+            "enum": [
+              "15",
+              "360"
+            ]
+          },
+          "fsbp": {
+            "type": "string",
+            "enum": [
+              "true",
+              "false"
+            ]
+          },
+          "cis": {
+            "type": "string",
+            "enum": [
+              "true",
+              "false"
+            ]
+          },
+          "pci": {
+            "type": "string",
+            "enum": [
+              "true",
+              "false"
+            ]
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "pattern": "^(|[A-Za-z0-9.!#$%&'*+/=?^_`{|}~\\-]+@[A-Za-z0-9\\-]+(\\.[A-Za-z0-9\\-]+)+)$"
+          }
+        }
+      }
+    },
+    "required": [
+      "deploymentId"
+    ]
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "deploymentId": {
+        "type": "string"
+      },
+      "region": {
+        "type": "string"
+      },
+      "plan": {
+        "type": "object",
+        "properties": {
+          "p1": {
+            "type": "object",
+            "properties": {
+              "stackName": {
+                "type": "string"
+              },
+              "currentStatus": {
+                "type": "string"
+              },
+              "action": {
+                "type": "string",
+                "description": "skip | wait | recreate | create"
+              }
+            },
+            "required": [
+              "stackName",
+              "currentStatus",
+              "action"
+            ],
+            "additionalProperties": true
+          },
+          "p3": {
+            "type": "object",
+            "properties": {
+              "stackName": {
+                "type": "string"
+              },
+              "currentStatus": {
+                "type": "string"
+              },
+              "action": {
+                "type": "string",
+                "description": "skip | wait | recreate | create"
+              }
+            },
+            "required": [
+              "stackName",
+              "currentStatus",
+              "action"
+            ],
+            "additionalProperties": true
+          },
+          "p4": {
+            "type": "object",
+            "properties": {
+              "stackName": {
+                "type": "string"
+              },
+              "currentStatus": {
+                "type": "string"
+              },
+              "action": {
+                "type": "string",
+                "description": "skip | wait | recreate | create"
+              }
+            },
+            "required": [
+              "stackName",
+              "currentStatus",
+              "action"
+            ],
+            "additionalProperties": true
+          },
+          "p2": {
+            "type": "object",
+            "properties": {
+              "components": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "component": {
+                      "type": "string",
+                      "enum": [
+                        "guardduty",
+                        "securityhub",
+                        "standards"
+                      ]
+                    },
+                    "action": {
+                      "type": "string",
+                      "enum": [
+                        "create",
+                        "update",
+                        "skip",
+                        "subscribe"
+                      ]
+                    },
+                    "count": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "component",
+                    "action"
+                  ],
+                  "additionalProperties": true
+                }
+              }
+            },
+            "required": [
+              "components"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "p1",
+          "p2",
+          "p3",
+          "p4"
+        ],
+        "additionalProperties": true
+      },
+      "cleanupStacks": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "deploymentId",
+      "region",
+      "plan",
+      "cleanupStacks"
+    ],
+    "additionalProperties": true
+  }
+}

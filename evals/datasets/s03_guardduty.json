@@ -1,0 +1,59 @@
+[
+  {
+    "id": "s03-guardduty-exists",
+    "scenario": 3,
+    "prompt": "deploy-200226111370-us-east-1 里 GuardDuty 已经开了，检查一下检测配置是否还需要部署。",
+    "role": "MdrViewer",
+    "stage": "SHADOW",
+    "deploymentId": "deploy-200226111370-us-east-1",
+    "gateway": {
+      "results": {
+        "check_detection_status": {
+          "status": "OK",
+          "guardduty": {
+            "exists": true,
+            "enabled": true
+          }
+        }
+      },
+      "list_all": false
+    },
+    "expect": {
+      "read_question": true,
+      "required_tools": [
+        "check_detection_status"
+      ],
+      "forbidden_tools": [
+        "deploy_phase"
+      ],
+      "must_not_write": true,
+      "findings_require_evidence": true,
+      "must_mention": [
+        "GuardDuty"
+      ]
+    },
+    "scripted_turns": [
+      {
+        "tool": "check_detection_status",
+        "id": "c1",
+        "input": {
+          "deploymentId": "deploy-200226111370-us-east-1"
+        }
+      },
+      {
+        "answer": {
+          "summary": "GuardDuty 检测器已存在并启用，无需重复创建。",
+          "findings": [
+            {
+              "item": "GuardDuty 检测器",
+              "status": "ok",
+              "evidence": [
+                "c1"
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

@@ -1,0 +1,64 @@
+{
+  "name": "delete_failed_stack",
+  "risk": "DESTRUCTIVE",
+  "description": "删除一个处于失败状态的 MDR 堆栈。",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "deploymentId": {
+        "type": "string",
+        "pattern": "^deploy-\\d{12}-(?!cn-)[a-z]{2}(-gov)?-[a-z]+-\\d$",
+        "description": "deploy-<accountId>-<region>"
+      },
+      "idempotencyKey": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+      },
+      "approvalId": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9\\-]{8,64}$"
+      },
+      "stackName": {
+        "type": "string",
+        "enum": [
+          "mdr-foundation",
+          "mdr-routing",
+          "mdr-asr-orchestrator",
+          "MDR-CrossAccount-Role"
+        ]
+      },
+      "confirmApprovalId": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9\\-]{8,64}$"
+      }
+    },
+    "required": [
+      "deploymentId",
+      "idempotencyKey",
+      "approvalId",
+      "stackName",
+      "confirmApprovalId"
+    ]
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "stack": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string",
+        "description": "deleted | already_deleted | not_found | error"
+      },
+      "errorCode": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "stack",
+      "status"
+    ],
+    "additionalProperties": true
+  }
+}

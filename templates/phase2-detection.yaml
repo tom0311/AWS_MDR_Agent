@@ -1,0 +1,96 @@
+# DEPRECATED - not referenced by any deployment path.
+# Phase 2 now uses idempotent direct API calls (mdr_core.services.deploy.deploy_p2_direct).
+# Kept for reference only; see Spec conflicts C3/C4.
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  MDR Phase 2 - Detection: Enable GuardDuty detector and Security Hub
+  with compliance standards (FSBP, CIS, PCI DSS optional).
+
+Parameters:
+  GuardDutyFrequency:
+    Type: String
+    Default: FIFTEEN_MINUTES
+    AllowedValues:
+      - FIFTEEN_MINUTES
+      - ONE_HOUR
+      - SIX_HOURS
+    Description: How often GuardDuty exports updated findings
+  EnableFSBP:
+    Type: String
+    Default: 'true'
+    AllowedValues: ['true', 'false']
+    Description: Enable AWS Foundational Security Best Practices standard
+  EnableCIS:
+    Type: String
+    Default: 'true'
+    AllowedValues: ['true', 'false']
+    Description: Enable CIS AWS Foundations Benchmark standard
+  EnablePCI:
+    Type: String
+    Default: 'false'
+    AllowedValues: ['true', 'false']
+    Description: Enable PCI DSS standard (only if handling payment data)
+
+Conditions:
+  ShouldEnableFSBP: !Equals [!Ref EnableFSBP, 'true']
+  ShouldEnableCIS: !Equals [!Ref EnableCIS, 'true']
+  ShouldEnablePCI: !Equals [!Ref EnablePCI, 'true']
+
+Resources:
+  # --- GuardDuty ------------------------------------------------------
+  GuardDutyDetector:
+    Type: AWS::GuardDuty::Detector
+    Properties:
+      Enable: true
+      FindingPublishingFrequency: !Ref GuardDutyFrequency
+      DataSources:
+        S3Logs:
+          Enable: true
+        Kubernetes:
+          AuditLogs:
+            Enable: true
+        MalwareProtection:
+          ScanEc2InstanceWithFindings:
+            EbsVolumes: true
+
+  # --- Security Hub ---------------------------------------------------
+  SecurityHub:
+    Type: AWS::SecurityHub::Hub
+    Properties:
+      Tags:
+        Project: MDR-Deploy-Wizard
+
+  # Enable FSBP standard
+  StandardFSBP:
+    Type: AWS::SecurityHub::Standard
+    Condition: ShouldEnableFSBP
+    DependsOn: SecurityHub
+    Properties:
+      StandardsArn: !Sub 'arn:aws:securityhub:${AWS::Region}::standards/aws-foundational-security-best-practices/v/1.0.0'
+
+  # Enable CIS standard
+  StandardCIS:
+    Type: AWS::SecurityHub::Standard
+    Condition: ShouldEnableCIS
+    DependsOn: SecurityHub
+    Properties:
+      StandardsArn: !Sub 'arn:aws:securityhub:${AWS::Region}::standards/cis-aws-foundations-benchmark/v/1.4.0'
+
+  # Enable PCI DSS standard
+  StandardPCI:
+    Type: AWS::SecurityHub::Standard
+    Condition: ShouldEnablePCI
+    DependsOn: SecurityHub
+    Properties:
+      StandardsArn: !Sub 'arn:aws:securityhub:${AWS::Region}::standards/pci-dss/v/3.2.1'
+
+Outputs:
+  DetectorId:
+    Value: !Ref GuardDutyDetector
+    Description: GuardDuty Detector ID
+  SecurityHubArn:
+    Value: !Ref SecurityHub
+    Description: Security Hub ARN
+  FindingFrequency:
+    Value: !Ref GuardDutyFrequency
+    Description: GuardDuty finding publishing frequency

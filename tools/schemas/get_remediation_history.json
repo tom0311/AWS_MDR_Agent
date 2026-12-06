@@ -1,0 +1,86 @@
+{
+  "name": "get_remediation_history",
+  "risk": "READ",
+  "description": "ASR 修复执行记录。",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "deploymentId": {
+        "type": "string",
+        "pattern": "^deploy-\\d{12}-(?!cn-)[a-z]{2}(-gov)?-[a-z]+-\\d$",
+        "description": "deploy-<accountId>-<region>"
+      }
+    },
+    "required": [
+      "deploymentId"
+    ]
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "executions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string"
+            },
+            "startDate": {
+              "type": "string"
+            },
+            "stopDate": {
+              "type": "string"
+            },
+            "executionArn": {
+              "type": "string"
+            },
+            "input": {
+              "type": "object",
+              "properties": {
+                "playbook": {
+                  "type": "string"
+                },
+                "resource": {
+                  "type": "string"
+                },
+                "account": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "required": [
+            "name",
+            "status",
+            "executionArn"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "total": {
+        "type": "integer"
+      },
+      "consoleUrl": {
+        "type": "string"
+      },
+      "stateMachineArn": {
+        "type": "string"
+      },
+      "error": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "executions",
+      "total",
+      "consoleUrl"
+    ],
+    "additionalProperties": true
+  }
+}

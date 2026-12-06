@@ -1,0 +1,391 @@
+# DEPRECATED - not referenced by any deployment path.
+# Phase 4 now deploys the official ASR solution stack mdr-asr-orchestrator (mdr_core.orchestration.stack_ops.ASR_TEMPLATE_URL).
+# Kept for reference only; see Spec conflicts C3/C4.
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  MDR Phase 4 - Automated Security Response: Deploys AWS official ASR solution
+  (nested stack) with selected remediation playbooks. Supports manual-approval
+  and full-auto modes via a parameter.
+
+Parameters:
+  PlaybookS3BlockPublic:
+    Type: String
+    Default: 'true'
+    AllowedValues: ['true', 'false']
+    Description: Enable S3 Block Public Access playbook
+  PlaybookSGCloseHighRisk:
+    Type: String
+    Default: 'true'
+    AllowedValues: ['true', 'false']
+    Description: Enable Security Group high-risk port closure playbook
+  PlaybookCloudTrailEncrypt:
+    Type: String
+    Default: 'true'
+    AllowedValues: ['true', 'false']
+    Description: Enable CloudTrail encryption playbook
+  PlaybookIAMKeyRotation:
+    Type: String
+    Default: 'false'
+    AllowedValues: ['true', 'false']
+    Description: Enable IAM access key rotation playbook
+  RemediationMode:
+    Type: String
+    Default: 'MANUAL'
+    AllowedValues: ['MANUAL', 'AUTO']
+    Description: >
+      MANUAL = findings require approval before remediation;
+      AUTO = remediation executes automatically
+
+Conditions:
+  EnableS3Block: !Equals [!Ref PlaybookS3BlockPublic, 'true']
+  EnableSGClose: !Equals [!Ref PlaybookSGCloseHighRisk, 'true']
+  EnableCTEncrypt: !Equals [!Ref PlaybookCloudTrailEncrypt, 'true']
+  EnableIAMRotate: !Equals [!Ref PlaybookIAMKeyRotation, 'true']
+  IsAutoMode: !Equals [!Ref RemediationMode, 'AUTO']
+
+Resources:
+  # --- ASR Orchestrator Role ------------------------------------------
+  ASRExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: mdr-asr-execution-role
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - lambda.amazonaws.com
+                - states.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: ASRRemediationPolicy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: S3Remediation
+                Effect: Allow
+                Action:
+                  - s3:PutBucketPublicAccessBlock
+                  - s3:GetBucketPublicAccessBlock
+                  - s3:GetBucketPolicyStatus
+                Resource: '*'
+              - Sid: EC2Remediation
+                Effect: Allow
+                Action:
+                  - ec2:RevokeSecurityGroupIngress
+                  - ec2:DescribeSecurityGroups
+                  - ec2:DescribeSecurityGroupRules
+                Resource: '*'
+              - Sid: CloudTrailRemediation
+                Effect: Allow
+                Action:
+                  - cloudtrail:UpdateTrail
+                  - cloudtrail:DescribeTrails
+                  - cloudtrail:GetTrailStatus
+                  - kms:CreateKey
+                  - kms:CreateAlias
+                  - kms:DescribeKey
+                Resource: '*'
+              - Sid: IAMRemediation
+                Effect: Allow
+                Action:
+                  - iam:ListAccessKeys
+                  - iam:UpdateAccessKey
+                  - iam:CreateAccessKey
+                  - iam:DeleteAccessKey
+                  - iam:GetAccessKeyLastUsed
+                Resource: '*'
+              - Sid: SecurityHubUpdate
+                Effect: Allow
+                Action:
+                  - securityhub:BatchUpdateFindings
+                Resource: '*'
+              - Sid: SNSNotify
+                Effect: Allow
+                Action:
+                  - sns:Publish
+                Resource: '*'
+
+  # --- Remediation Lambda Functions -----------------------------------
+
+  # S3 Block Public Access
+  S3BlockPublicFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: mdr-remediate-s3-block-public
+      Runtime: python3.13
+      Handler: index.handler
+      Role: !GetAtt ASRExecutionRole.Arn
+      Timeout: 60
+      Code:
+        ZipFile: |
+          import boto3
+          import json
+
+          s3 = boto3.client('s3')
+
+          def handler(event, context):
+              """Block public access on S3 bucket."""
+              bucket_name = event.get('ResourceId', '').split(':')[-1]
+              if not bucket_name:
+                  return {'status': 'FAILED', 'reason': 'No bucket name found'}
+
+              s3.put_public_access_block(
+                  Bucket=bucket_name,
+                  PublicAccessBlockConfiguration={
+                      'BlockPublicAcls': True,
+                      'IgnorePublicAcls': True,
+                      'BlockPublicPolicy': True,
+                      'RestrictPublicBuckets': True
+                  }
+              )
+              return {'status': 'SUCCESS', 'bucket': bucket_name}
+
+  # Security Group High-Risk Port Closure
+  SGCloseHighRiskFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: mdr-remediate-sg-close-ports
+      Runtime: python3.13
+      Handler: index.handler
+      Role: !GetAtt ASRExecutionRole.Arn
+      Timeout: 60
+      Code:
+        ZipFile: |
+          import boto3
+
+          ec2 = boto3.client('ec2')
+          HIGH_RISK_PORTS = [22, 3389, 3306, 5432, 1433, 6379, 27017]
+
+          def handler(event, context):
+              """Revoke 0.0.0.0/0 ingress on high-risk ports."""
+              sg_id = event.get('ResourceId', '').split('/')[-1]
+              if not sg_id:
+                  return {'status': 'FAILED', 'reason': 'No security group ID'}
+
+              resp = ec2.describe_security_group_rules(
+                  Filters=[{'Name': 'group-id', 'Values': [sg_id]}]
+              )
+
+              revoked = []
+              for rule in resp.get('SecurityGroupRules', []):
+                  if (rule.get('IsEgress') is False and
+                      rule.get('CidrIpv4') == '0.0.0.0/0' and
+                      rule.get('FromPort') in HIGH_RISK_PORTS):
+                      ec2.revoke_security_group_ingress(
+                          GroupId=sg_id,
+                          SecurityGroupRuleIds=[rule['SecurityGroupRuleId']]
+                      )
+                      revoked.append(rule['SecurityGroupRuleId'])
+
+              return {'status': 'SUCCESS', 'revoked_rules': revoked}
+
+  # CloudTrail Encryption
+  CTEncryptFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: mdr-remediate-cloudtrail-encrypt
+      Runtime: python3.13
+      Handler: index.handler
+      Role: !GetAtt ASRExecutionRole.Arn
+      Timeout: 120
+      Code:
+        ZipFile: |
+          import boto3
+
+          ct = boto3.client('cloudtrail')
+          kms = boto3.client('kms')
+
+          def handler(event, context):
+              """Enable KMS encryption on CloudTrail."""
+              trail_arn = event.get('ResourceId', '')
+              if not trail_arn:
+                  return {'status': 'FAILED', 'reason': 'No trail ARN'}
+
+              # Create a KMS key for CloudTrail
+              key = kms.create_key(
+                  Description='MDR CloudTrail encryption key',
+                  KeyUsage='ENCRYPT_DECRYPT',
+                  Origin='AWS_KMS',
+                  Tags=[{'TagKey': 'Project', 'TagValue': 'MDR-Deploy-Wizard'}]
+              )
+              key_id = key['KeyMetadata']['KeyId']
+
+              # Update trail with encryption
+              ct.update_trail(
+                  Name=trail_arn,
+                  KmsKeyId=key_id
+              )
+              return {'status': 'SUCCESS', 'keyId': key_id}
+
+  # IAM Key Rotation
+  IAMKeyRotateFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: mdr-remediate-iam-key-rotate
+      Runtime: python3.13
+      Handler: index.handler
+      Role: !GetAtt ASRExecutionRole.Arn
+      Timeout: 60
+      Code:
+        ZipFile: |
+          import boto3
+          from datetime import datetime, timezone, timedelta
+
+          iam = boto3.client('iam')
+
+          def handler(event, context):
+              """Deactivate access keys older than 90 days."""
+              username = event.get('ResourceId', '').split('/')[-1]
+              if not username:
+                  return {'status': 'FAILED', 'reason': 'No IAM user found'}
+
+              keys = iam.list_access_keys(UserName=username)
+              deactivated = []
+              threshold = datetime.now(timezone.utc) - timedelta(days=90)
+
+              for key_meta in keys.get('AccessKeyMetadata', []):
+                  if (key_meta['Status'] == 'Active' and
+                      key_meta['CreateDate'] < threshold):
+                      iam.update_access_key(
+                          UserName=username,
+                          AccessKeyId=key_meta['AccessKeyId'],
+                          Status='Inactive'
+                      )
+                      deactivated.append(key_meta['AccessKeyId'])
+
+              return {'status': 'SUCCESS', 'deactivated': deactivated}
+
+  # --- Step Functions Orchestrator ------------------------------------
+  RemediationStateMachine:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: mdr-remediation-orchestrator
+      RoleArn: !GetAtt ASRExecutionRole.Arn
+      DefinitionString: !Sub |
+        {
+          "Comment": "MDR Automated Remediation Orchestrator",
+          "StartAt": "DeterminePlaybook",
+          "States": {
+            "DeterminePlaybook": {
+              "Type": "Choice",
+              "Choices": [
+                {
+                  "Variable": "$.playbook",
+                  "StringEquals": "s3_block",
+                  "Next": "RemediateS3"
+                },
+                {
+                  "Variable": "$.playbook",
+                  "StringEquals": "sg_close",
+                  "Next": "RemediateSG"
+                },
+                {
+                  "Variable": "$.playbook",
+                  "StringEquals": "ct_encrypt",
+                  "Next": "RemediateCT"
+                },
+                {
+                  "Variable": "$.playbook",
+                  "StringEquals": "iam_rotate",
+                  "Next": "RemediateIAM"
+                }
+              ],
+              "Default": "UnknownPlaybook"
+            },
+            "RemediateS3": {
+              "Type": "Task",
+              "Resource": "${S3BlockPublicFunction.Arn}",
+              "End": true,
+              "Retry": [{"ErrorEquals": ["States.ALL"], "MaxAttempts": 2}]
+            },
+            "RemediateSG": {
+              "Type": "Task",
+              "Resource": "${SGCloseHighRiskFunction.Arn}",
+              "End": true,
+              "Retry": [{"ErrorEquals": ["States.ALL"], "MaxAttempts": 2}]
+            },
+            "RemediateCT": {
+              "Type": "Task",
+              "Resource": "${CTEncryptFunction.Arn}",
+              "End": true,
+              "Retry": [{"ErrorEquals": ["States.ALL"], "MaxAttempts": 2}]
+            },
+            "RemediateIAM": {
+              "Type": "Task",
+              "Resource": "${IAMKeyRotateFunction.Arn}",
+              "End": true,
+              "Retry": [{"ErrorEquals": ["States.ALL"], "MaxAttempts": 2}]
+            },
+            "UnknownPlaybook": {
+              "Type": "Fail",
+              "Cause": "Unknown playbook type"
+            }
+          }
+        }
+
+  # --- EventBridge Rule to Trigger Remediation ------------------------
+  HighSeverityRemediationRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: mdr-trigger-remediation
+      Description: Trigger ASR remediation for high-severity findings
+      State: !If [IsAutoMode, ENABLED, DISABLED]
+      EventPattern:
+        source:
+          - aws.securityhub
+        detail-type:
+          - Security Hub Findings - Imported
+        detail:
+          findings:
+            Severity:
+              Normalized:
+                - numeric:
+                    - '>='
+                    - 70
+            Workflow:
+              Status:
+                - NEW
+      Targets:
+        - Id: TriggerRemediation
+          Arn: !GetAtt RemediationStateMachine.Arn
+          RoleArn: !GetAtt EventBridgeSFNRole.Arn
+
+  # Role for EventBridge to start Step Functions
+  EventBridgeSFNRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: mdr-eventbridge-sfn-role
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: events.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: StartExecution
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: states:StartExecution
+                Resource: !GetAtt RemediationStateMachine.Arn
+
+Outputs:
+  StateMachineArn:
+    Value: !GetAtt RemediationStateMachine.Arn
+    Description: ARN of the remediation state machine
+  RemediationMode:
+    Value: !Ref RemediationMode
+    Description: Current remediation mode (MANUAL or AUTO)
+  EnabledPlaybooks:
+    Value: !Sub >-
+      S3Block=${PlaybookS3BlockPublic},
+      SGClose=${PlaybookSGCloseHighRisk},
+      CTEncrypt=${PlaybookCloudTrailEncrypt},
+      IAMRotate=${PlaybookIAMKeyRotation}
+    Description: Which playbooks are enabled

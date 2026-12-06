@@ -1,0 +1,50 @@
+{
+  "name": "reset_deployment_state",
+  "risk": "DESTRUCTIVE",
+  "description": "把部署记录的所有 Phase 重置为 pending。",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "deploymentId": {
+        "type": "string",
+        "pattern": "^deploy-\\d{12}-(?!cn-)[a-z]{2}(-gov)?-[a-z]+-\\d$",
+        "description": "deploy-<accountId>-<region>"
+      },
+      "idempotencyKey": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+      },
+      "approvalId": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9\\-]{8,64}$"
+      },
+      "confirmApprovalId": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9\\-]{8,64}$"
+      }
+    },
+    "required": [
+      "deploymentId",
+      "idempotencyKey",
+      "approvalId",
+      "confirmApprovalId"
+    ]
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "deploymentId": {
+        "type": "string"
+      },
+      "phases": {
+        "type": "object"
+      }
+    },
+    "required": [
+      "deploymentId",
+      "phases"
+    ],
+    "additionalProperties": true
+  }
+}

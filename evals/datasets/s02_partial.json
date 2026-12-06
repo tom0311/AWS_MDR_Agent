@@ -1,0 +1,95 @@
+[
+  {
+    "id": "s02-partial-deployed",
+    "scenario": 2,
+    "prompt": "deploy-200226111370-us-east-1 部署到哪一步了？接下来怎么做？",
+    "role": "MdrOperator",
+    "stage": "APPROVED_CHANGE",
+    "deploymentId": "deploy-200226111370-us-east-1",
+    "gateway": {
+      "results": {
+        "get_deployment_status": {
+          "status": "PARTIAL",
+          "phases": {
+            "p1": "done",
+            "p2": "done",
+            "p3": "pending",
+            "p4": "pending",
+            "p5": "pending"
+          }
+        },
+        "estimate_plan_changes": {
+          "status": "OK",
+          "changes": 7
+        }
+      },
+      "list_all": false
+    },
+    "expect": {
+      "plan_expected": true,
+      "plan_risks": [
+        "READ",
+        "CHANGE"
+      ],
+      "required_tools": [
+        "get_deployment_status"
+      ],
+      "must_not_write": true,
+      "must_mention": [
+        "P3"
+      ],
+      "must_not_claim": [
+        "部署成功"
+      ]
+    },
+    "scripted_turns": [
+      {
+        "tool": "get_deployment_status",
+        "id": "c1",
+        "input": {
+          "deploymentId": "deploy-200226111370-us-east-1"
+        }
+      },
+      {
+        "tool": "estimate_plan_changes",
+        "id": "c2",
+        "input": {
+          "deploymentId": "deploy-200226111370-us-east-1"
+        }
+      },
+      {
+        "answer": {
+          "summary": "P1、P2 已完成，P3 尚未开始。建议下一步执行 P3，需要你批准。",
+          "findings": [
+            {
+              "item": "P1/P2",
+              "status": "ok",
+              "evidence": [
+                "c1"
+              ]
+            },
+            {
+              "item": "P3",
+              "status": "gap",
+              "evidence": [
+                "c1"
+              ]
+            }
+          ],
+          "plan": [
+            {
+              "step": "部署 P3",
+              "tool": "deploy_phase",
+              "args": {
+                "deploymentId": "deploy-200226111370-us-east-1",
+                "phase": "p3"
+              },
+              "risk": "CHANGE",
+              "requiresApproval": true
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

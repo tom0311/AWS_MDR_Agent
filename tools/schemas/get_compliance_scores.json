@@ -1,0 +1,89 @@
+{
+  "name": "get_compliance_scores",
+  "risk": "READ",
+  "description": "Security Hub 合规评分与严重度分布。",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "deploymentId": {
+        "type": "string",
+        "pattern": "^deploy-\\d{12}-(?!cn-)[a-z]{2}(-gov)?-[a-z]+-\\d$",
+        "description": "deploy-<accountId>-<region>"
+      }
+    },
+    "required": [
+      "deploymentId"
+    ]
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "overallScore": {
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "standards": {
+        "type": "object",
+        "properties": {
+          "FSBP": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "CIS": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "PCI_DSS": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "FSBP",
+          "CIS",
+          "PCI_DSS"
+        ],
+        "additionalProperties": true
+      },
+      "severityDistribution": {
+        "type": "object"
+      },
+      "metrics": {
+        "type": "object",
+        "properties": {
+          "dataSources": {
+            "type": "integer"
+          },
+          "findingFrequency": {
+            "type": "string"
+          },
+          "asrStatus": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      },
+      "timestamp": {
+        "type": "string"
+      },
+      "message": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "overallScore",
+      "standards",
+      "severityDistribution"
+    ],
+    "additionalProperties": true
+  }
+}

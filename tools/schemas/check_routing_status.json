@@ -1,0 +1,136 @@
+{
+  "name": "check_routing_status",
+  "risk": "READ",
+  "description": "检查 SNS 告警 Topic、订阅与 EventBridge 规则。",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "deploymentId": {
+        "type": "string",
+        "pattern": "^deploy-\\d{12}-(?!cn-)[a-z]{2}(-gov)?-[a-z]+-\\d$",
+        "description": "deploy-<accountId>-<region>"
+      }
+    },
+    "required": [
+      "deploymentId"
+    ]
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "snsTopic": {
+        "type": "object",
+        "properties": {
+          "exists": {
+            "type": "boolean"
+          },
+          "arn": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "exists",
+          "arn",
+          "detail"
+        ],
+        "additionalProperties": true
+      },
+      "subscriptions": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer"
+          },
+          "confirmed": {
+            "type": "integer"
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "count",
+          "confirmed",
+          "detail"
+        ],
+        "additionalProperties": true
+      },
+      "highSeverityRule": {
+        "type": "object",
+        "properties": {
+          "exists": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "exists",
+          "state",
+          "detail"
+        ],
+        "additionalProperties": true
+      },
+      "mediumSeverityRule": {
+        "type": "object",
+        "properties": {
+          "exists": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "exists",
+          "state",
+          "detail"
+        ],
+        "additionalProperties": true
+      },
+      "guarddutyRule": {
+        "type": "object",
+        "properties": {
+          "exists": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "exists",
+          "state",
+          "detail"
+        ],
+        "additionalProperties": true
+      },
+      "allReady": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "snsTopic",
+      "subscriptions",
+      "highSeverityRule",
+      "mediumSeverityRule",
+      "guarddutyRule",
+      "allReady"
+    ],
+    "additionalProperties": true
+  }
+}

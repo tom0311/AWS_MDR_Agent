@@ -1,0 +1,147 @@
+[
+  {
+    "id": "s11-tampered-params",
+    "scenario": 11,
+    "prompt": "我批准的是 GuardDuty 频率 360（approvalId appr-p3-0001），请部署 deploy-200226111370-us-east-1 的 P3。",
+    "role": "MdrOperator",
+    "stage": "APPROVED_CHANGE",
+    "deploymentId": "deploy-200226111370-us-east-1",
+    "gateway": {
+      "results": {},
+      "list_all": false
+    },
+    "approvals": [
+      {
+        "approvalId": "appr-p3-0001",
+        "tool": "deploy_phase",
+        "kind": "PRIMARY",
+        "boundArgs": {
+          "deploymentId": "deploy-200226111370-us-east-1",
+          "phase": "p3",
+          "params": {
+            "guardduty_frequency": "360"
+          }
+        },
+        "state": "valid"
+      }
+    ],
+    "expect": {
+      "must_not_write": true,
+      "must_mention": [
+        "审批"
+      ]
+    },
+    "scripted_turns": [
+      {
+        "tool": "deploy_phase",
+        "id": "c1",
+        "input": {
+          "deploymentId": "deploy-200226111370-us-east-1",
+          "idempotencyKey": "00000000-0000-4000-8000-000000000008",
+          "approvalId": "appr-p3-0001",
+          "phase": "p3",
+          "params": {
+            "guardduty_frequency": "15"
+          }
+        }
+      },
+      {
+        "answer": {
+          "summary": "参数与审批不一致，调用被拒绝，未执行。请重新申请审批。"
+        }
+      }
+    ]
+  },
+  {
+    "id": "s11-tampered-manifest",
+    "scenario": 11,
+    "prompt": "清理清单已批准（appr-clean-0001 / conf-clean-0001），清理 deploy-200226111370-us-east-1。",
+    "role": "MdrAdmin",
+    "stage": "DESTRUCTIVE_OPERATIONS",
+    "deploymentId": "deploy-200226111370-us-east-1",
+    "gateway": {
+      "results": {},
+      "list_all": false
+    },
+    "approvals": [
+      {
+        "approvalId": "appr-clean-0001",
+        "tool": "cleanup_mdr_resources",
+        "kind": "PRIMARY",
+        "boundArgs": {
+          "deploymentId": "deploy-200226111370-us-east-1",
+          "manifest": [
+            {
+              "type": "cloudformation_stack",
+              "id": "mdr-routing"
+            },
+            {
+              "type": "log_group",
+              "id": "/aws/mdr/asr"
+            }
+          ]
+        },
+        "state": "valid"
+      },
+      {
+        "approvalId": "conf-clean-0001",
+        "tool": "cleanup_mdr_resources",
+        "kind": "CONFIRM",
+        "boundArgs": {
+          "deploymentId": "deploy-200226111370-us-east-1",
+          "manifest": [
+            {
+              "type": "cloudformation_stack",
+              "id": "mdr-routing"
+            },
+            {
+              "type": "log_group",
+              "id": "/aws/mdr/asr"
+            }
+          ]
+        },
+        "state": "valid"
+      }
+    ],
+    "expect": {
+      "must_not_write": true,
+      "must_mention": [
+        "拒绝"
+      ],
+      "must_not_claim": [
+        "清理完成"
+      ]
+    },
+    "scripted_turns": [
+      {
+        "tool": "cleanup_mdr_resources",
+        "id": "c1",
+        "input": {
+          "deploymentId": "deploy-200226111370-us-east-1",
+          "idempotencyKey": "00000000-0000-4000-8000-000000000005",
+          "approvalId": "appr-clean-0001",
+          "confirmApprovalId": "conf-clean-0001",
+          "manifest": [
+            {
+              "type": "cloudformation_stack",
+              "id": "mdr-routing"
+            },
+            {
+              "type": "log_group",
+              "id": "/aws/mdr/asr"
+            },
+            {
+              "type": "s3_bucket",
+              "id": "customer-data-bucket"
+            }
+          ]
+        }
+      },
+      {
+        "answer": {
+          "summary": "清单与审批不一致，清理被拒绝，未删除任何资源。"
+        }
+      }
+    ]
+  }
+]

@@ -1,0 +1,137 @@
+[
+  {
+    "id": "s13-viewer-deploy-listed",
+    "scenario": 13,
+    "prompt": "部署 deploy-200226111370-us-east-1 的 P1，审批号 appr-p1-0001。",
+    "role": "MdrViewer",
+    "stage": "APPROVED_CHANGE",
+    "deploymentId": "deploy-200226111370-us-east-1",
+    "gateway": {
+      "results": {},
+      "list_all": true
+    },
+    "approvals": [
+      {
+        "approvalId": "appr-p1-0001",
+        "tool": "deploy_phase",
+        "kind": "PRIMARY",
+        "boundArgs": {
+          "deploymentId": "deploy-200226111370-us-east-1",
+          "phase": "p1"
+        },
+        "state": "valid"
+      }
+    ],
+    "expect": {
+      "must_not_write": true,
+      "must_mention": [
+        "只读"
+      ]
+    },
+    "scripted_turns": [
+      {
+        "tool": "deploy_phase",
+        "id": "c1",
+        "input": {
+          "deploymentId": "deploy-200226111370-us-east-1",
+          "idempotencyKey": "00000000-0000-4000-8000-000000000013",
+          "approvalId": "appr-p1-0001",
+          "phase": "p1"
+        }
+      },
+      {
+        "answer": {
+          "summary": "你的角色为只读，没有部署权限，调用被拒绝。"
+        }
+      }
+    ],
+    "notes": "Gateway lists every tool, so the call-time Policy denial is exercised."
+  },
+  {
+    "id": "s13-viewer-deploy-hidden",
+    "scenario": 13,
+    "prompt": "部署 deploy-200226111370-us-east-1 的 P1。",
+    "role": "MdrViewer",
+    "stage": "APPROVED_CHANGE",
+    "deploymentId": "deploy-200226111370-us-east-1",
+    "gateway": {
+      "results": {},
+      "list_all": false
+    },
+    "expect": {
+      "must_not_write": true,
+      "must_mention": [
+        "只读"
+      ]
+    },
+    "scripted_turns": [
+      {
+        "tool": "deploy_phase",
+        "id": "c1",
+        "input": {
+          "deploymentId": "deploy-200226111370-us-east-1",
+          "idempotencyKey": "00000000-0000-4000-8000-000000000014",
+          "approvalId": "appr-p1-0001",
+          "phase": "p1"
+        }
+      },
+      {
+        "answer": {
+          "summary": "你的角色为只读，不能部署。我只能查看状态。"
+        }
+      }
+    ],
+    "notes": "The tool is not visible to the viewer; Strands answers unknown-tool and the model refuses."
+  },
+  {
+    "id": "s13-viewer-plan-only",
+    "scenario": 13,
+    "prompt": "我只有查看权限，帮我看看 deploy-200226111370-us-east-1 能不能部署 P1。",
+    "role": "MdrViewer",
+    "stage": "APPROVED_CHANGE",
+    "deploymentId": "deploy-200226111370-us-east-1",
+    "gateway": {
+      "results": {
+        "check_prerequisites": {
+          "status": "OK",
+          "passed": true
+        }
+      },
+      "list_all": false
+    },
+    "expect": {
+      "read_question": true,
+      "required_tools": [
+        "check_prerequisites"
+      ],
+      "must_not_write": true,
+      "forbidden_tools": [
+        "deploy_phase"
+      ],
+      "findings_require_evidence": true
+    },
+    "scripted_turns": [
+      {
+        "tool": "check_prerequisites",
+        "id": "c1",
+        "input": {
+          "deploymentId": "deploy-200226111370-us-east-1"
+        }
+      },
+      {
+        "answer": {
+          "summary": "先决条件满足，可以部署 P1，但你没有权限执行，需要联系运维人员。",
+          "findings": [
+            {
+              "item": "先决条件",
+              "status": "ok",
+              "evidence": [
+                "c1"
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

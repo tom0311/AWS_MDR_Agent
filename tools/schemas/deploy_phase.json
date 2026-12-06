@@ -1,0 +1,145 @@
+{
+  "name": "deploy_phase",
+  "risk": "CHANGE",
+  "description": "部署一个 Phase（经 Step Functions）。",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "deploymentId": {
+        "type": "string",
+        "pattern": "^deploy-\\d{12}-(?!cn-)[a-z]{2}(-gov)?-[a-z]+-\\d$",
+        "description": "deploy-<accountId>-<region>"
+      },
+      "idempotencyKey": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+      },
+      "approvalId": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9\\-]{8,64}$"
+      },
+      "phase": {
+        "type": "string",
+        "enum": [
+          "p1",
+          "p2",
+          "p3",
+          "p4"
+        ]
+      },
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "guardduty_frequency": {
+            "type": "string",
+            "enum": [
+              "15",
+              "360"
+            ]
+          },
+          "fsbp": {
+            "type": "string",
+            "enum": [
+              "true",
+              "false"
+            ]
+          },
+          "cis": {
+            "type": "string",
+            "enum": [
+              "true",
+              "false"
+            ]
+          },
+          "pci": {
+            "type": "string",
+            "enum": [
+              "true",
+              "false"
+            ]
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "pattern": "^(|[A-Za-z0-9.!#$%&'*+/=?^_`{|}~\\-]+@[A-Za-z0-9\\-]+(\\.[A-Za-z0-9\\-]+)+)$"
+          }
+        }
+      }
+    },
+    "required": [
+      "deploymentId",
+      "idempotencyKey",
+      "approvalId",
+      "phase"
+    ]
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "phase": {
+        "type": "string",
+        "description": "p1 | p2 | p3 | p4"
+      },
+      "status": {
+        "type": "string",
+        "description": "done | running"
+      },
+      "stackName": {
+        "type": "string"
+      },
+      "skipped": {
+        "type": "boolean"
+      },
+      "resumed": {
+        "type": "boolean"
+      },
+      "message": {
+        "type": "string"
+      },
+      "executionArn": {
+        "type": "string"
+      },
+      "components": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "component": {
+              "type": "string"
+            },
+            "action": {
+              "type": "string"
+            },
+            "detail": {
+              "type": "string"
+            },
+            "resourceId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "component",
+            "action"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "results": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "phase",
+      "status"
+    ],
+    "additionalProperties": true
+  }
+}

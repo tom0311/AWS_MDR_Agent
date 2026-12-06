@@ -1,0 +1,47 @@
+{
+  "name": "get_deployment_status",
+  "risk": "READ",
+  "description": "部署记录中每个 Phase 的状态。",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "deploymentId": {
+        "type": "string",
+        "pattern": "^deploy-\\d{12}-(?!cn-)[a-z]{2}(-gov)?-[a-z]+-\\d$",
+        "description": "deploy-<accountId>-<region>"
+      }
+    },
+    "required": [
+      "deploymentId"
+    ]
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "deploymentId": {
+        "type": "string"
+      },
+      "accountId": {
+        "type": "string"
+      },
+      "region": {
+        "type": "string"
+      },
+      "externalId": {
+        "type": "string"
+      },
+      "connected": {
+        "type": "boolean"
+      },
+      "phases": {
+        "type": "object"
+      }
+    },
+    "required": [
+      "phases",
+      "connected"
+    ],
+    "additionalProperties": true
+  }
+}

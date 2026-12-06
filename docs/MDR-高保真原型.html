@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SMB MDR 一键部署工具 · 高保真原型</title>
+<script src="/vendor/highcharts/highcharts.js"></script>
+<script src="/vendor/highcharts/highcharts-more.js"></script>
+<script src="/vendor/highcharts/modules/accessibility.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+:root{
+  --bg:#f4f6fa; --bg2:#ffffff; --surface:#ffffff; --surface2:#f7f9fc;
+  --border:#dde3ec; --border-light:#eaeef4;
+  --text:#0f1b2d; --text2:#4a5a70; --text3:#8a97a8;
+  --navy:#232f3e; --navy2:#37475a;      /* AWS 深蓝导航 */
+  --primary:#0972d3; --primary2:#0b5cad; --primary-dim:#eaf3fc; /* AWS 蓝 */
+  --orange:#ff9900; --orange-dim:#fff4e0;
+  --green:#037f51; --green-dim:#e6f4ee;
+  --red:#d13212; --red-dim:#fdece8;
+  --amber:#8a6116; --amber-dim:#fdf3e0;
+  --purple:#6f42c1; --purple-dim:#f0eafc;
+  --radius:12px; --radius-sm:8px;
+  --shadow:0 1px 3px rgba(15,27,45,.06),0 1px 2px rgba(15,27,45,.04);
+  --shadow-md:0 4px 16px rgba(15,27,45,.08);
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;
+  --mono:'SF Mono',Consolas,'Courier New',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.55;-webkit-font-smoothing:antialiased}
+.app{display:grid;grid-template-columns:284px 1fr;min-height:100vh}
+
+/* ===== Sidebar ===== */
+.sidebar{background:var(--navy);color:#fff;padding:24px 0;position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{padding:0 24px 20px;border-bottom:1px solid rgba(255,255,255,.1);margin-bottom:18px}
+.brand-logo{display:flex;align-items:center;gap:11px;font-weight:700;font-size:16px}
+.brand-logo .badge{width:36px;height:36px;background:linear-gradient(135deg,var(--orange),#ffb84d);border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--navy);font-size:17px}
+.brand-sub{color:rgba(255,255,255,.55);font-size:11.5px;margin-top:7px;line-height:1.5}
+.deploy-tag{display:inline-flex;align-items:center;gap:6px;margin-top:12px;font-size:11px;color:#5edba0;background:rgba(3,127,81,.25);padding:4px 10px;border-radius:20px}
+
+.steps{list-style:none;padding:0 12px}
+.step-item{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:var(--radius-sm);cursor:pointer;transition:background .15s;position:relative;color:rgba(255,255,255,.72)}
+.step-item:hover{background:rgba(255,255,255,.06)}
+.step-item.active{background:rgba(9,114,211,.22);color:#fff}
+.step-item.active::before{content:'';position:absolute;left:0;top:9px;bottom:9px;width:3px;background:var(--orange);border-radius:2px}
+.step-dot{flex-shrink:0;width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;transition:all .2s}
+.step-item.done .step-dot{background:#5edba0;border-color:#5edba0;color:var(--navy)}
+.step-item.active .step-dot{border-color:var(--orange);color:var(--orange)}
+.step-txt .t{font-size:13.5px;font-weight:600}
+.step-txt .d{font-size:11px;color:rgba(255,255,255,.45);margin-top:1px}
+
+/* ===== Main ===== */
+.main{overflow-y:auto;height:100vh}
+.topbar{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--border);padding:15px 40px;display:flex;align-items:center;justify-content:space-between}
+.progress-wrap{flex:1;max-width:420px}
+.progress-label{display:flex;justify-content:space-between;font-size:11px;color:var(--text2);margin-bottom:6px}
+.progress-bar{height:6px;background:var(--surface2);border:1px solid var(--border-light);border-radius:20px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--primary),#3d9be9);width:0;transition:width .5s ease;border-radius:20px}
+.acct{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2);font-family:var(--mono);background:var(--surface2);border:1px solid var(--border);padding:6px 12px;border-radius:20px}
+.acct .dot{width:8px;height:8px;border-radius:50%;background:var(--text3)}
+.acct.linked{color:var(--green);border-color:#a8dcc4} .acct.linked .dot{background:var(--green);box-shadow:0 0 6px var(--green)}
+
+.content{padding:34px 40px 80px;max-width:940px}
+.page-head{margin-bottom:24px}
+.page-kicker{color:var(--primary);font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+.page-title{font-size:25px;font-weight:700;margin:6px 0 8px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.page-desc{color:var(--text2);font-size:14.5px;max-width:660px}
+.pill{font-size:11px;padding:3px 10px;border-radius:20px;font-weight:600}
+.pill.time{background:var(--primary-dim);color:var(--primary)}
+.pill.auto{background:var(--green-dim);color:var(--green)}
+.pill.semi{background:var(--amber-dim);color:var(--amber)}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px 22px;margin-bottom:16px;box-shadow:var(--shadow);transition:box-shadow .2s}
+.card:hover{box-shadow:var(--shadow-md)}
+.card-head{display:flex;align-items:center;gap:12px}
+.card-icon{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+.ci-blue{background:var(--primary-dim);color:var(--primary)}
+.ci-green{background:var(--green-dim);color:var(--green)}
+.ci-amber{background:var(--amber-dim);color:var(--amber)}
+.ci-purple{background:var(--purple-dim);color:var(--purple)}
+.ci-red{background:var(--red-dim);color:var(--red)}
+.ci-orange{background:var(--orange-dim);color:#b3690a}
+.card-title{font-size:15px;font-weight:650;display:flex;align-items:center;gap:8px}
+.card-sub{font-size:12.5px;color:var(--text3)}
+.card-body{margin-top:14px}
+
+/* info tooltip */
+.info{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;background:var(--surface2);color:var(--text3);font-size:10px;cursor:help;position:relative;border:1px solid var(--border);transition:all .15s;vertical-align:middle}
+.info:hover{background:var(--primary);color:#fff;border-color:var(--primary)}
+.info .tip{visibility:hidden;opacity:0;position:absolute;bottom:26px;left:50%;transform:translateX(-50%) translateY(4px);width:300px;background:var(--navy);color:rgba(255,255,255,.92);border-radius:10px;padding:12px 14px;font-size:12.5px;line-height:1.6;font-weight:400;z-index:100;transition:all .18s;box-shadow:0 8px 30px rgba(15,27,45,.25);text-align:left;pointer-events:none}
+.info .tip::after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:6px solid transparent;border-top-color:var(--navy)}
+.info .tip b{color:var(--orange)}
+.info:hover .tip{visibility:visible;opacity:1;transform:translateX(-50%) translateY(0)}
+.tip-label{font-size:10px;color:#5edba0;text-transform:uppercase;letter-spacing:.06em;font-weight:700;margin-bottom:4px;display:block}
+
+.row{display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--border-light)}
+.row:last-child{border-bottom:none}
+.row-info{display:flex;align-items:center;gap:10px}
+.row-info .name{font-size:14px;font-weight:550}
+.row-info .svc{font-size:11px;color:var(--text3);font-family:var(--mono);background:var(--surface2);padding:2px 7px;border-radius:5px;border:1px solid var(--border-light)}
+.row-right{display:flex;align-items:center;gap:12px}
+.status-chip{font-size:11px;padding:4px 10px;border-radius:20px;font-weight:600;display:inline-flex;align-items:center;gap:5px}
+.sc-pending{background:var(--surface2);color:var(--text3);border:1px solid var(--border-light)}
+.sc-running{background:var(--primary-dim);color:var(--primary)}
+.sc-done{background:var(--green-dim);color:var(--green)}
+.sc-manual{background:var(--amber-dim);color:var(--amber)}
+
+.check{display:flex;align-items:flex-start;gap:10px;padding:9px 0;cursor:pointer}
+.check .box{width:19px;height:19px;border-radius:5px;border:2px solid var(--border);flex-shrink:0;margin-top:2px;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.check.on .box{background:var(--primary);border-color:var(--primary);color:#fff}
+.check .box i{font-size:11px;opacity:0}
+.check.on .box i{opacity:1}
+.check .lbl .t{font-size:13.5px;font-weight:550}
+.check .lbl .d{font-size:11.5px;color:var(--text3)}
+
+.btn{border:none;border-radius:9px;padding:11px 22px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .15s;display:inline-flex;align-items:center;gap:8px}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary2)}
+.btn-ghost{background:var(--surface);color:var(--text);border:1px solid var(--border)}
+.btn-ghost:hover{background:var(--surface2);border-color:var(--primary)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.footer-nav{display:flex;justify-content:space-between;margin-top:28px;padding-top:22px;border-top:1px solid var(--border)}
+
+.notice{display:flex;gap:12px;background:var(--amber-dim);border:1px solid #e8cd97;border-radius:10px;padding:13px 16px;margin:14px 0;font-size:13px;color:#6b4d15}
+.notice i{color:var(--amber);font-size:16px;margin-top:1px}
+.notice.blue{background:var(--primary-dim);border-color:#b3d8f5;color:#0b4f8c}
+.notice.blue i{color:var(--primary)}
+
+.field{margin:12px 0}
+.field label{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--text2);margin-bottom:6px}
+.field input,.field select{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:10px 13px;border-radius:8px;font-size:13.5px;font-family:var(--mono)}
+.field input:focus,.field select:focus{outline:none;border-color:var(--primary);background:#fff}
+.field.ro input{background:var(--surface2);color:var(--text2);cursor:not-allowed}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+
+.code{background:var(--navy);border-radius:9px;padding:14px 16px;font-family:var(--mono);font-size:12.5px;color:#8bd6a8;margin:12px 0;overflow-x:auto;position:relative;line-height:1.7}
+.code .cmt{color:#7a889c} .code .k{color:var(--orange)}
+.copy-btn{position:absolute;top:10px;right:10px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);color:rgba(255,255,255,.7);font-size:11px;padding:4px 9px;border-radius:6px;cursor:pointer}
+
+.perm-list{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.perm-item{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2);background:var(--surface2);border:1px solid var(--border-light);padding:8px 11px;border-radius:8px;font-family:var(--mono)}
+.perm-item i{color:var(--green)}
+
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:16px 0}
+.metric{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;box-shadow:var(--shadow)}
+.metric .v{font-size:24px;font-weight:700;font-family:var(--mono)}
+.metric .l{font-size:11px;color:var(--text3);margin-top:3px}
+.metric.g .v{color:var(--green)} .metric.b .v{color:var(--primary)} .metric.a .v{color:var(--amber)} .metric.p .v{color:#b3690a}
+
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 18px;box-shadow:var(--shadow)}
+.chart-card h4{font-size:13.5px;font-weight:650;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+.chart-card .csub{font-size:11.5px;color:var(--text3);margin-bottom:6px}
+
+.clist{list-style:none}
+.clist li{display:flex;align-items:center;gap:11px;padding:11px 0;border-bottom:1px solid var(--border-light);font-size:13.5px}
+.clist li:last-child{border:none}
+.clist .ic{width:22px;height:22px;border-radius:50%;background:var(--green-dim);color:var(--green);display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0}
+
+.welcome{text-align:center;max-width:660px;margin:52px auto}
+.welcome .hero-badge{width:82px;height:82px;background:linear-gradient(135deg,var(--primary),#3d9be9);border-radius:22px;display:flex;align-items:center;justify-content:center;font-size:38px;color:#fff;margin:0 auto 24px;box-shadow:0 8px 24px rgba(9,114,211,.3)}
+.welcome h1{font-size:31px;margin-bottom:12px}
+.welcome p{color:var(--text2);font-size:15px;margin-bottom:8px}
+.feat-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:32px 0;text-align:left}
+.feat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;display:flex;gap:12px;box-shadow:var(--shadow)}
+.feat i{color:var(--primary);font-size:18px;margin-top:2px}
+.feat .t{font-size:13.5px;font-weight:600} .feat .d{font-size:12px;color:var(--text3)}
+
+.spin{display:inline-block;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:no-preference){.fade{animation:fade .4s ease-out both}@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}}
+.proto-tag{position:fixed;bottom:16px;right:16px;background:var(--purple-dim);color:var(--purple);border:1px solid #c9b3ec;font-size:11px;padding:5px 12px;border-radius:20px;z-index:200;font-weight:600;box-shadow:var(--shadow)}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo"><span class="badge"><i class="fa-solid fa-shield-halved"></i></span> MDR 部署工具</div>
+      <div class="brand-sub">Managed Detection & Response<br>for SMBs · Norvex</div>
+      <div class="deploy-tag"><i class="fa-solid fa-lock"></i> 客户账户内自部署</div>
+    </div>
+    <ul class="steps" id="stepNav"></ul>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="progress-wrap">
+        <div class="progress-label"><span id="progTxt">准备开始</span><span id="progPct">0%</span></div>
+        <div class="progress-bar"><div class="progress-fill" id="progFill"></div></div>
+      </div>
+      <div class="acct" id="acctStatus"><span class="dot"></span><span id="acctTxt">未连接目标账户</span></div>
+    </div>
+    <div class="content" id="content"></div>
+  </main>
+</div>
+<div class="proto-tag"><i class="fa-solid fa-flask"></i> 高保真原型 · 演示用</div>
+
+<script>
+const STEPS = [
+  {id:'welcome', t:'工具介绍', d:'开始'},
+  {id:'auth',    t:'账户授权', d:'Step 0'},
+  {id:'p1',      t:'前提准备', d:'Phase 1 · 0.5天'},
+  {id:'p2',      t:'检测启用', d:'Phase 2 · 0.5天'},
+  {id:'p3',      t:'通知路由', d:'Phase 3 · 1天'},
+  {id:'p4',      t:'自动修复', d:'Phase 4 · 2天'},
+  {id:'p5',      t:'验收交接', d:'Phase 5 · 1天'},
+];
+const state = { current:0, linked:false, done:{} };
+const $ = s => document.querySelector(s);
+function tip(label,text){return `<span class="info"><i class="fa-solid fa-info"></i><span class="tip"><span class="tip-label">${label}</span>${text}</span></span>`;}
+
+function renderNav(){
+  $('#stepNav').innerHTML = STEPS.map((s,i)=>{
+    const done=state.done[s.id], active=i===state.current;
+    let dot = done?'<i class="fa-solid fa-check"></i>':(s.d==='Step 0'?'0':(s.d.includes('Phase')?s.d.match(/Phase (\d)/)[1]:'<i class="fa-solid fa-house"></i>'));
+    return `<li class="step-item${active?' active':''}${done?' done':''}" onclick="goto(${i})">
+      <span class="step-dot">${dot}</span><span class="step-txt"><span class="t">${s.t}</span><span class="d">${s.d}</span></span></li>`;
+  }).join('');
+}
+function renderProgress(){
+  const total=STEPS.length-1;
+  const doneCount=STEPS.filter(s=>s.id!=='welcome'&&state.done[s.id]).length;
+  const pct=Math.round(doneCount/total*100);
+  $('#progFill').style.width=pct+'%'; $('#progPct').textContent=pct+'%';
+  $('#progTxt').textContent=pct===100?'✅ 全部完成 — 可交付':`已完成 ${doneCount}/${total} 阶段`;
+  $('#acctStatus').className='acct'+(state.linked?' linked':'');
+  $('#acctTxt').textContent=state.linked?'已连接 · 1234-5678-9012 (ap-southeast-1)':'未连接目标账户';
+}
+function goto(i){ if(i>1 && !state.linked){ i=1; } state.current=i; render(); }
+function next(){ state.done[STEPS[state.current].id]=true; if(state.current<STEPS.length-1) state.current++; render(); }
+function prev(){ if(state.current>0) state.current--; render(); }
+
+function pageHead(k,t,d,p){return `<div class="page-head fade"><div class="page-kicker">${k}</div><div class="page-title">${t} ${p||''}</div><div class="page-desc">${d}</div></div>`;}
+function nav(back,nx,fn,dis){return `<div class="footer-nav"><button class="btn btn-ghost" onclick="prev()"><i class="fa-solid fa-arrow-left"></i> ${back||'上一步'}</button><button class="btn btn-primary" onclick="${fn||'next()'}" ${dis?'disabled':''}>${nx||'下一步'} <i class="fa-solid fa-arrow-right"></i></button></div>`;}
+function autoRow(id,name,svc,tl,tt){return `<div class="row" data-id="${id}"><div class="row-info"><span class="name">${name}</span> <span class="svc">${svc}</span> ${tip(tl,tt)}</div><div class="row-right"><span class="status-chip sc-pending"><i class="fa-solid fa-circle" style="font-size:7px"></i> 待部署</span></div></div>`;}
+function manualRow(name,svc,tl,tt){return `<div class="row"><div class="row-info"><span class="name">${name}</span> <span class="svc">${svc}</span> ${tip(tl,tt)}</div><div class="row-right"><span class="status-chip sc-manual"><i class="fa-solid fa-hand"></i> 需手动</span><button class="btn btn-ghost" style="padding:6px 12px;font-size:12px" onclick="manualDone(this)">已完成</button></div></div>`;}
+
+const PAGES = {
+  welcome: () => `
+    <div class="welcome fade">
+      <div class="hero-badge"><i class="fa-solid fa-shield-halved"></i></div>
+      <h1>SMB 托管检测与响应 · 一键部署</h1>
+      <p>无需安全专家，跟随向导逐步完成。工具运行在<b style="color:var(--green)">您自己的 AWS 账户内</b>，凭证与数据不出您的环境。</p>
+      <p style="color:var(--text3);font-size:13px">预计 1–5 天完成 · 绝大部分步骤一键自动化 · 每个操作旁均可查看 <i class="fa-solid fa-circle-info" style="color:var(--primary)"></i> 说明</p>
+      <div class="feat-grid">
+        <div class="feat"><i class="fa-solid fa-robot"></i><div><div class="t">ML 自动威胁检测</div><div class="d">GuardDuty 分钟级发现，无需人工巡检</div></div></div>
+        <div class="feat"><i class="fa-solid fa-gauge-high"></i><div><div class="t">合规评分可视化</div><div class="d">Security Hub 持续输出 CIS / FSBP / PCI 评分</div></div></div>
+        <div class="feat"><i class="fa-solid fa-wand-magic-sparkles"></i><div><div class="t">自动化修复</div><div class="d">ASR 预置 Playbook，常见问题自动处置</div></div></div>
+        <div class="feat"><i class="fa-solid fa-sack-dollar"></i><div><div class="t">按量付费</div><div class="d">无固定许可费，成本可预测</div></div></div>
+      </div>
+      <button class="btn btn-primary" style="font-size:15px;padding:13px 32px" onclick="next()">开始部署 <i class="fa-solid fa-arrow-right"></i></button>
+    </div>`,
+
+  auth: () => `
+    ${pageHead('Step 0 · 跨账户授权','账户授权','为在您的账户内部署安全资源，需授予本工具一个<b>权限受限、可随时撤销</b>的 IAM 角色。我们采用 AWS 标准的跨账户 AssumeRole 机制，<b style="color:var(--red)">全程不需要您提供长期访问密钥</b>。')}
+    <div class="card fade">
+      <div class="card-head"><div class="card-icon ci-orange"><i class="fa-solid fa-sliders"></i></div><div><div class="card-title">1. 部署参数</div><div class="card-sub">确认目标账户与部署区域</div></div></div>
+      <div class="card-body">
+        <div class="grid2">
+          <div class="field"><label>目标账户 ID ${tip('说明','要部署 MDR 的 AWS 账户。工具将在此账户内创建安全资源，资源与日志均留存在该账户，不外传。')}</label><input value="1234-5678-9012"></div>
+          <div class="field"><label>部署区域 ${tip('说明','安全服务的主部署区域。GuardDuty/SecurityHub 支持多区域聚合，此处选主区域，后续可扩展。建议选业务主区域。')}</label>
+            <select><option>ap-southeast-1 (新加坡)</option><option>ap-northeast-1 (东京)</option><option>us-east-1 (弗吉尼亚北部)</option><option>cn-north-1 (北京)</option></select></div>
+        </div>
+        <div class="field ro"><label>External ID ${tip('这是什么','<b>外部 ID</b> 是跨账户授权的防混淆密钥（confused deputy 防护）。只有携带此 ID 的 AssumeRole 请求才被信任，防止您的角色被第三方冒用。由工具自动生成，无需记忆。')}</label><input value="norvex-mdr-a7f3e9c2-2026" readonly></div>
+      </div>
+    </div>
+    <div class="card fade">
+      <div class="card-head"><div class="card-icon ci-blue"><i class="fa-solid fa-file-code"></i></div><div><div class="card-title">2. 一键部署授权角色 ${tip('这是什么','一个 <b>CloudFormation 模板</b>，在目标账户创建 IAM Role，信任本工具账户 + 上面的 External ID。权限严格限定在下方所列范围。')}</div><div class="card-sub">在目标账户创建受限 IAM Role</div></div></div>
+      <div class="card-body">
+        <div style="font-size:12px;color:var(--text2);margin-bottom:6px;font-weight:600">该角色将获得的最小权限范围：</div>
+        <div class="perm-list">
+          <div class="perm-item"><i class="fa-solid fa-check"></i> guardduty:*</div>
+          <div class="perm-item"><i class="fa-solid fa-check"></i> securityhub:*</div>
+          <div class="perm-item"><i class="fa-solid fa-check"></i> config:*</div>
+          <div class="perm-item"><i class="fa-solid fa-check"></i> events:* (EventBridge)</div>
+          <div class="perm-item"><i class="fa-solid fa-check"></i> sns:* / cloudformation:*</div>
+          <div class="perm-item"><i class="fa-solid fa-check"></i> iam:PassRole (限定资源)</div>
+        </div>
+        <div class="code"><button class="copy-btn" onclick="fakeCopy(this)">复制</button><span class="cmt"># 在目标账户执行，或点击下方按钮跳转控制台一键部署</span>
+<span class="k">aws</span> cloudformation create-stack \\
+  --stack-name MDR-CrossAccount-Role \\
+  --template-url https://norvex-mdr.s3.amazonaws.com/trust-role.yaml \\
+  --parameters ParameterKey=ExternalId,ParameterValue=norvex-mdr-a7f3e9c2-2026 \\
+  --capabilities CAPABILITY_NAMED_IAM</div>
+        <button class="btn btn-ghost" onclick="launchAuth()" id="launchBtn"><i class="fa-brands fa-aws"></i> 跳转控制台一键部署</button>
+      </div>
+    </div>
+    <div class="card fade" id="verifyCard" style="opacity:.5">
+      <div class="card-head"><div class="card-icon ci-green"><i class="fa-solid fa-plug-circle-check"></i></div><div><div class="card-title">3. 验证连接 ${tip('原理','工具用创建好的 Role ARN + External ID 调用 STS <b>AssumeRole</b>，换取临时凭证（默认 1 小时，自动续期）。全程无长期密钥，连接可随时通过删除角色撤销。')}</div><div class="card-sub">确认工具可临时接管目标账户</div></div></div>
+      <div class="card-body" id="verifyBody">
+        <div class="field ro" style="margin-top:0"><label>Role ARN（部署后自动填充）</label><input id="roleArn" value="" placeholder="等待角色创建..." readonly></div>
+        <button class="btn btn-primary" onclick="verifyAuth()" id="verifyBtn" disabled>验证连接</button>
+      </div>
+    </div>
+    ${nav('返回','进入 Phase 1','next()', !state.linked)}`,
+
+  p1: () => `
+    ${pageHead('Phase 1 · 0.5 天','前提准备','开启审计与合规数据源。<b style="color:var(--amber)">2 项账户级安全设置无法通过 API 完成</b>，工具会引导您在控制台手动完成；其余 4 项一键自动部署。','<span class="pill time">0.5 天</span>')}
+    <div class="notice fade"><i class="fa-solid fa-triangle-exclamation"></i><div><b>需手动的 2 项</b>：Root MFA 与 IAM 管理员。出于 AWS 安全设计，这两项不能由任何工具代劳——这恰恰是安全的体现。</div></div>
+    <div class="card fade"><div class="card-head"><div class="card-icon ci-amber"><i class="fa-solid fa-hand"></i></div><div><div class="card-title">手动前置项</div><div class="card-sub">工具引导 · 由您亲自操作</div></div></div>
+      <div class="card-body">
+        ${manualRow('启用 Root 账户 MFA','Root MFA','为什么必须手动','Root 是账户最高权限，其 MFA 只能由持有人本人在控制台绑定，任何第三方工具都无权代做——这是 AWS 的硬性安全边界。')}
+        ${manualRow('创建 IAM 管理员用户','IAM Admin','为什么必须手动','日常运维应使用受限 IAM 用户而非 Root。首个管理员用户的权限授予建议由您亲自确认。')}
+      </div>
+    </div>
+    <div class="card fade"><div class="card-head"><div class="card-icon ci-green"><i class="fa-solid fa-bolt"></i></div><div><div class="card-title">一键自动部署项</div><div class="card-sub">工具通过 CloudFormation 完成</div></div></div>
+      <div class="card-body" id="p1auto">
+        ${autoRow('p1_ct','CloudTrail 多区域审计','CloudTrail','作用','记录账户内所有 API 调用，是 GuardDuty 威胁检测的核心数据源，也是事后取证的审计底账。多区域覆盖全球操作。')}
+        ${autoRow('p1_cfg','AWS Config 资源合规','Config','作用','持续记录资源配置变更并对照合规规则评估，是 Security Hub 合规评分的数据基础。')}
+        ${autoRow('p1_vpc','VPC Flow Logs','VPC FlowLogs','作用','捕获 VPC 网络流量元数据，供 GuardDuty 分析异常连接（如 C2 通信、端口扫描）。')}
+        ${autoRow('p1_bud','Budgets 成本告警','Budgets','作用','设置成本阈值告警，防止安全服务开启后成本意外增长——呼应"成本可预测"的承诺。')}
+      </div>
+      <button class="btn btn-primary" style="margin-top:14px" onclick="deployGroup('p1auto',this)"><i class="fa-solid fa-rocket"></i> 一键部署以上 4 项</button>
+    </div>
+    ${nav()}`,
+
+  p2: () => `
+    ${pageHead('Phase 2 · 0.5 天','检测启用','开启 ML 威胁检测引擎与合规评分中枢，全部一键完成。','<span class="pill time">0.5 天</span> <span class="pill auto">全自动</span>')}
+    <div class="card fade"><div class="card-head"><div class="card-icon ci-red"><i class="fa-solid fa-eye"></i></div><div><div class="card-title">Amazon GuardDuty ${tip('这是什么','AWS 的<b>托管威胁检测服务</b>，用机器学习分析 CloudTrail / VPC Flow Logs / DNS，自动发现凭证盗用、加密挖矿、异常 API 等威胁——无需您编写任何规则。')}</div><div class="card-sub">ML 威胁检测引擎</div></div></div>
+      <div class="card-body">
+        ${autoRow('p2_gd','启用 GuardDuty 检测器','create-detector','原理','启用后立即分析数据源，几分钟内完成基线学习。按分析数据量计费，无最低消费。')}
+        <div class="check on" onclick="toggleCheck(this)" style="margin-top:6px"><span class="box"><i class="fa-solid fa-check"></i></span><span class="lbl"><span class="t">发现频率调至 15 分钟 ${tip('影响','默认导出频率为 6 小时。调至 <b>15 分钟</b>可让威胁更快进入告警管线——这是"检测从周级降至分钟级"的关键设置。')}</span><span class="d">加快威胁进入告警管线的速度</span></span></div>
+      </div></div>
+    <div class="card fade"><div class="card-head"><div class="card-icon ci-blue"><i class="fa-solid fa-gauge-high"></i></div><div><div class="card-title">AWS Security Hub ${tip('这是什么','安全态势的<b>统一中枢</b>，聚合 GuardDuty / Config / Inspector 等所有发现，并按标准打出合规评分，一屏看清全局。')}</div><div class="card-sub">合规评分 + 发现聚合</div></div></div>
+      <div class="card-body">
+        ${autoRow('p2_sh','启用 Security Hub','enable-security-hub','原理','启用后自动接入 GuardDuty 发现，按所选标准评估合规性，生成 0–100 的安全评分。')}
+        <div style="margin-top:8px;font-size:12px;color:var(--text3);margin-bottom:2px">启用合规标准：</div>
+        <div class="check on" onclick="toggleCheck(this)"><span class="box"><i class="fa-solid fa-check"></i></span><span class="lbl"><span class="t">AWS FSBP ${tip('FSBP','AWS Foundational Security Best Practices，官方基础安全最佳实践，覆盖面最广，SMB 首选基线。')}</span></span></div>
+        <div class="check on" onclick="toggleCheck(this)"><span class="box"><i class="fa-solid fa-check"></i></span><span class="lbl"><span class="t">CIS AWS Benchmark ${tip('CIS','互联网安全中心基准，行业公认合规参照，常用于满足客户/监管要求。')}</span></span></div>
+        <div class="check" onclick="toggleCheck(this)"><span class="box"><i class="fa-solid fa-check"></i></span><span class="lbl"><span class="t">PCI DSS ${tip('PCI DSS','支付卡行业数据安全标准。涉及支付/持卡人数据时才需启用。')}</span><span class="d">按需 · 涉及支付业务时启用</span></span></div>
+      </div></div>
+    <div class="card fade"><div class="card-head"><div class="card-icon ci-purple"><i class="fa-solid fa-vial"></i></div><div><div class="card-title">样本发现验证 ${tip('为什么','GuardDuty 可生成<b>模拟发现</b>验证整条链路（检测→聚合→路由→通知）是否打通，无需等待真实攻击。')}</div><div class="card-sub">生成模拟威胁，验证链路</div></div></div>
+      <div class="card-body"><button class="btn btn-ghost" onclick="genSample(this)"><i class="fa-solid fa-flask-vial"></i> 生成样本发现</button><span id="sampleRes" style="margin-left:12px;font-size:13px"></span></div></div>
+    <div style="text-align:center;margin:14px 0"><button class="btn btn-primary" onclick="deployRowsBy(['p2_gd','p2_sh'],this)"><i class="fa-solid fa-rocket"></i> 一键启用检测层</button></div>
+    ${nav()}`,
+
+  p3: () => `
+    ${pageHead('Phase 3 · 1 天','通知路由','将安全发现按严重级别实时推送给相关人。SNS 邮箱订阅与 Slack 授权需一次性人工确认。','<span class="pill time">1 天</span> <span class="pill semi">半自动</span>')}
+    <div class="card fade"><div class="card-head"><div class="card-icon ci-orange"><i class="fa-solid fa-route"></i></div><div><div class="card-title">EventBridge 路由规则 ${tip('作用','按发现<b>严重级别</b>分流：高危→立即告警+尝试自动修复；中危→告警；低危→仅记录，避免告警疲劳。')}</div><div class="card-sub">按严重级别分流</div></div></div>
+      <div class="card-body">
+        ${autoRow('p3_eb_h','高危 (CRITICAL/HIGH) → 立即通知 + 自动修复','severity≥7','规则','匹配 severity≥7 的发现，触发 SNS 通知并进入 Phase 4 修复编排。')}
+        ${autoRow('p3_eb_m','中危 (MEDIUM) → 通知','severity 4-6','规则','匹配中等风险发现，推送通知供人工研判，不自动修复。')}
+      </div></div>
+    <div class="card fade"><div class="card-head"><div class="card-icon ci-blue"><i class="fa-solid fa-envelope"></i></div><div><div class="card-title">SNS 邮件通知</div><div class="card-sub">半自动 · 需收件人确认订阅</div></div></div>
+      <div class="card-body">
+        ${autoRow('p3_sns','创建 SNS Topic','create-topic','作用','告警分发中枢。一个 Topic 可同时推送邮件、短信、Lambda 等多个订阅端。')}
+        <div class="row"><div class="row-info"><span class="name">添加邮箱订阅</span></div><div class="row-right"><input placeholder="ops@company.com" style="background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:8px;font-size:13px;width:210px;font-family:var(--mono)"><button class="btn btn-ghost" style="padding:8px 14px" onclick="sendSub(this)">发送确认</button></div></div>
+        <div class="notice fade" style="margin-top:6px"><i class="fa-solid fa-triangle-exclamation"></i><div><b>需手动确认</b>：AWS 会向该邮箱发送订阅确认邮件，收件人须点击链接才生效——这是防止垃圾订阅的机制，工具无法代点。</div></div>
+      </div></div>
+    <div class="card fade"><div class="card-head"><div class="card-icon ci-purple"><i class="fa-brands fa-slack"></i></div><div><div class="card-title">AWS Chatbot · Slack（可选）</div><div class="card-sub">半自动 · Slack 侧一次性授权</div></div></div>
+      <div class="card-body"><button class="btn btn-ghost" onclick="linkSlack(this)"><i class="fa-brands fa-slack"></i> 连接 Slack 工作区</button>
+        <div class="notice fade blue" style="margin-top:10px"><i class="fa-solid fa-circle-info"></i><div>连接 Slack 需在 Slack 侧点击一次 OAuth 授权，之后告警会自动推送到指定频道。</div></div></div></div>
+    <div class="card fade"><div class="card-head"><div class="card-icon ci-green"><i class="fa-solid fa-paper-plane"></i></div><div><div class="card-title">发送测试通知</div><div class="card-sub">验证整条告警管线</div></div></div>
+      <div class="card-body"><button class="btn btn-ghost" onclick="testNotify(this)"><i class="fa-solid fa-bell"></i> 发送测试告警</button><span id="notifyRes" style="margin-left:12px;font-size:13px"></span></div></div>
+    ${nav()}`,
+
+  p4: () => `
+    ${pageHead('Phase 4 · 2 天','自动修复','部署 AWS 官方 ASR 方案，让常见安全问题被自动处置。采用<b style="color:var(--amber)">"手动批准→全自动"灰度策略</b>：先观察修复行为，确认可靠后再放开全自动。','<span class="pill time">2 天</span> <span class="pill semi">半自动·有意灰度</span>')}
+    <div class="card fade"><div class="card-head"><div class="card-icon ci-orange"><i class="fa-solid fa-cubes"></i></div><div><div class="card-title">部署 ASR 方案 ${tip('ASR 是什么','<b>Automated Security Response on AWS</b> 是 AWS 官方开源解决方案（一个 CloudFormation 包），内置针对 CIS/FSBP 发现的成套修复 Playbook。直接部署即用，无需自己写修复逻辑。')}</div><div class="card-sub">Automated Security Response on AWS · 官方 CloudFormation</div></div></div>
+      <div class="card-body">${autoRow('p4_asr','部署 ASR 管理堆栈 + Step Functions 编排','ASR CFN','原理','ASR 用 Step Functions 编排修复流程、Lambda 执行修复动作。部署即得一套久经验证的自动响应框架。')}</div></div>
+    <div class="card fade"><div class="card-head"><div class="card-icon ci-blue"><i class="fa-solid fa-book-open"></i></div><div><div class="card-title">选择修复 Playbook ${tip('Playbook','每个 Playbook 对应一类发现的标准修复动作，如"S3 桶公开→自动设为私有"。按需勾选启用。')}</div><div class="card-sub">勾选要启用的自动修复剧本</div></div></div>
+      <div class="card-body">
+        <div class="check on" onclick="toggleCheck(this)"><span class="box"><i class="fa-solid fa-check"></i></span><span class="lbl"><span class="t">S3 公开访问阻断</span><span class="d">检测到公开桶自动开启 Block Public Access</span></span></div>
+        <div class="check on" onclick="toggleCheck(this)"><span class="box"><i class="fa-solid fa-check"></i></span><span class="lbl"><span class="t">安全组高危端口收敛</span><span class="d">0.0.0.0/0 开放 22/3389 自动收敛</span></span></div>
+        <div class="check on" onclick="toggleCheck(this)"><span class="box"><i class="fa-solid fa-check"></i></span><span class="lbl"><span class="t">CloudTrail 日志加密</span><span class="d">未加密的 Trail 自动启用 KMS 加密</span></span></div>
+        <div class="check" onclick="toggleCheck(this)"><span class="box"><i class="fa-solid fa-check"></i></span><span class="lbl"><span class="t">IAM 访问密钥轮换 ${tip('衔接现有 SOP','此项可对接Norvex MSP 既有的《访问密钥泄露检测与响应流程 NORVEX-MSP-SOP-SEC-001》，复用已建成的 AWS Health → EventBridge 链路，避免重复建设。')}</span><span class="d">按需 · 可对接现有 MSP SOP</span></span></div>
+      </div></div>
+    <div class="card fade"><div class="card-head"><div class="card-icon ci-amber"><i class="fa-solid fa-traffic-light"></i></div><div><div class="card-title">修复模式（灰度） ${tip('为什么先手动','安全上不建议一上线就全自动修复——万一误判可能中断业务。先用"需人工批准"观察一段时间，确认可靠后再切换全自动。')}</div><div class="card-sub">先手动批准，观察后再放开自动</div></div></div>
+      <div class="card-body"><div class="row"><div class="row-info"><span class="name">当前模式</span></div><div class="row-right"><span class="status-chip sc-manual" id="fixMode"><i class="fa-solid fa-hand"></i> 需人工批准</span><button class="btn btn-ghost" style="padding:7px 14px" onclick="toggleFixMode(this)">切换为全自动</button></div></div></div></div>
+    <div style="text-align:center;margin:14px 0"><button class="btn btn-primary" onclick="deployRowsBy(['p4_asr'],this)"><i class="fa-solid fa-rocket"></i> 部署自动修复层</button></div>
+    ${nav()}`,
+
+  p5: () => `
+    ${pageHead('Phase 5 · 1 天','验收交接','端到端验证、建立合规基线、生成交付物。培训只需一个 PPT + 本工具演示即可完成。','<span class="pill time">1 天</span>')}
+    <div class="metrics fade">
+      <div class="metric g"><div class="v">72<span style="font-size:14px">/100</span></div><div class="l">当前合规评分</div></div>
+      <div class="metric b"><div class="v">4</div><div class="l">检测数据源已接入</div></div>
+      <div class="metric a"><div class="v">3</div><div class="l">修复 Playbook 已启用</div></div>
+      <div class="metric p"><div class="v">15<span style="font-size:14px">分</span></div><div class="l">威胁发现频率</div></div>
+    </div>
+    <div class="charts fade">
+      <div class="chart-card"><h4><i class="fa-solid fa-diagram-project" style="color:var(--primary)"></i> 各标准合规评分 ${tip('说明','部署前后各合规标准的达标率对比。绿色为部署 MDR 后，灰色为部署前基线，直观展示提升幅度。')}</h4><div class="csub">部署前 vs 部署后 · 达标率(%)</div><div id="chartRadar" style="height:250px"></div></div>
+      <div class="chart-card"><h4><i class="fa-solid fa-chart-line" style="color:var(--green)"></i> 合规评分趋势 ${tip('说明','随着 Playbook 自动修复生效，Security Hub 综合合规评分逐周上升的预期轨迹。')}</h4><div class="csub">部署后 6 周 · Security Hub 综合评分</div><div id="chartTrend" style="height:250px"></div></div>
+    </div>
+    <div class="chart-card fade" style="margin-bottom:16px"><h4><i class="fa-solid fa-triangle-exclamation" style="color:var(--red)"></i> 发现按严重级别分布 ${tip('说明','当前 Security Hub 中活跃发现的严重级别构成，帮助判断安全态势与响应优先级。')}</h4><div class="csub">当前活跃发现 · 按 severity</div><div id="chartSeverity" style="height:220px"></div></div>
+    <div class="card fade"><div class="card-head"><div class="card-icon ci-green"><i class="fa-solid fa-list-check"></i></div><div><div class="card-title">端到端验收清单</div><div class="card-sub">自动运行的健康检查</div></div></div>
+      <div class="card-body"><ul class="clist">${['GuardDuty 检测器运行中，发现频率 15 分钟','Security Hub 已聚合发现并输出合规评分','EventBridge 高/中危规则命中测试通过','SNS 邮件 + Slack 告警送达确认','ASR 修复堆栈部署成功，Playbook 已加载','样本发现触发自动修复链路验证通过'].map(t=>`<li><span class="ic"><i class="fa-solid fa-check"></i></span>${t}</li>`).join('')}</ul></div></div>
+    <div class="card fade"><div class="card-head"><div class="card-icon ci-orange"><i class="fa-solid fa-file-arrow-down"></i></div><div><div class="card-title">生成交付物</div><div class="card-sub">一键导出验收报告与运维手册</div></div></div>
+      <div class="card-body" style="display:flex;gap:12px;flex-wrap:wrap">
+        <button class="btn btn-ghost" onclick="genDoc(this,'验收报告')"><i class="fa-solid fa-file-pdf"></i> 验收报告</button>
+        <button class="btn btn-ghost" onclick="genDoc(this,'运维手册 SOP')"><i class="fa-solid fa-book"></i> 运维手册 SOP</button>
+        <button class="btn btn-ghost" onclick="genDoc(this,'合规基线报告')"><i class="fa-solid fa-chart-line"></i> 合规基线报告</button>
+      </div>
+      <div class="notice blue fade" style="margin-top:14px"><i class="fa-solid fa-graduation-cap"></i><div><b>培训极简化</b>：因工具全程自解释，客户培训仅需 1 份 PPT + 本工具现场演示即可完成，无需专项安全培训。</div></div></div>
+    <div style="text-align:center;margin-top:24px"><button class="btn btn-primary" style="font-size:15px;padding:13px 34px" onclick="finish()"><i class="fa-solid fa-flag-checkered"></i> 完成部署并交付</button></div>`,
+};
+
+// interactions
+function launchAuth(){const b=$('#launchBtn');b.innerHTML='<i class="fa-solid fa-spinner spin"></i> 部署中...';
+  setTimeout(()=>{b.innerHTML='<i class="fa-solid fa-check"></i> 角色已创建';b.disabled=true;
+    $('#verifyCard').style.opacity='1';$('#verifyBtn').disabled=false;
+    $('#roleArn').value='arn:aws:iam::123456789012:role/MDR-CrossAccount-Role';},1400);}
+function verifyAuth(){const b=$('#verifyBtn');b.innerHTML='<i class="fa-solid fa-spinner spin"></i> 调用 STS AssumeRole...';
+  setTimeout(()=>{state.linked=true;state.done['auth']=true;
+    $('#verifyBody').innerHTML='<span class="status-chip sc-done"><i class="fa-solid fa-check"></i> 已连接 · STS AssumeRole 成功，临时凭证有效期 1 小时（自动续期）</span>';
+    render();},1400);}
+function manualDone(b){const c=b.previousElementSibling;c.className='status-chip sc-done';c.innerHTML='<i class="fa-solid fa-check"></i> 已完成';b.remove();}
+function deployGroup(cid,btn){const rows=[...document.querySelectorAll('#'+cid+' .row')];btn.disabled=true;btn.innerHTML='<i class="fa-solid fa-spinner spin"></i> 部署中...';
+  rows.forEach((r,i)=>{const c=r.querySelector('.status-chip');
+    setTimeout(()=>{c.className='status-chip sc-running';c.innerHTML='<i class="fa-solid fa-spinner spin"></i> 部署中';},i*400);
+    setTimeout(()=>{c.className='status-chip sc-done';c.innerHTML='<i class="fa-solid fa-check"></i> 已完成';},i*400+900);});
+  setTimeout(()=>{btn.innerHTML='<i class="fa-solid fa-check"></i> 全部完成';},rows.length*400+900);}
+function deployRowsBy(ids,btn){btn.disabled=true;btn.innerHTML='<i class="fa-solid fa-spinner spin"></i> 部署中...';
+  ids.forEach((id,i)=>{const r=document.querySelector(`[data-id="${id}"]`);if(!r)return;const c=r.querySelector('.status-chip');
+    setTimeout(()=>{c.className='status-chip sc-running';c.innerHTML='<i class="fa-solid fa-spinner spin"></i> 部署中';},i*500);
+    setTimeout(()=>{c.className='status-chip sc-done';c.innerHTML='<i class="fa-solid fa-check"></i> 已完成';},i*500+1100);});
+  setTimeout(()=>{btn.innerHTML='<i class="fa-solid fa-check"></i> 完成';},ids.length*500+1100);}
+function toggleCheck(el){el.classList.toggle('on');}
+function genSample(b){b.innerHTML='<i class="fa-solid fa-spinner spin"></i> 生成中...';setTimeout(()=>{b.innerHTML='<i class="fa-solid fa-flask-vial"></i> 生成样本发现';$('#sampleRes').innerHTML='<span class="status-chip sc-done"><i class="fa-solid fa-check"></i> 已生成 3 条样本发现，已进入 Security Hub</span>';},1200);}
+function sendSub(b){b.innerHTML='<i class="fa-solid fa-spinner spin"></i>';setTimeout(()=>{b.innerHTML='已发送确认邮件';b.disabled=true;},1000);}
+function linkSlack(b){b.innerHTML='<i class="fa-solid fa-spinner spin"></i> 授权中...';setTimeout(()=>{b.innerHTML='<i class="fa-brands fa-slack"></i> 已连接 #security-alerts';b.disabled=true;},1400);}
+function testNotify(b){b.innerHTML='<i class="fa-solid fa-spinner spin"></i> 发送中...';setTimeout(()=>{b.innerHTML='<i class="fa-solid fa-bell"></i> 发送测试告警';$('#notifyRes').innerHTML='<span class="status-chip sc-done"><i class="fa-solid fa-check"></i> 邮件 + Slack 均已送达</span>';},1300);}
+function toggleFixMode(b){const m=$('#fixMode');if(m.classList.contains('sc-manual')){m.className='status-chip sc-done';m.innerHTML='<i class="fa-solid fa-robot"></i> 全自动修复';b.textContent='切换为手动批准';}else{m.className='status-chip sc-manual';m.innerHTML='<i class="fa-solid fa-hand"></i> 需人工批准';b.textContent='切换为全自动';}}
+function genDoc(b,n){b.innerHTML='<i class="fa-solid fa-spinner spin"></i> 生成中...';setTimeout(()=>{b.innerHTML='<i class="fa-solid fa-check"></i> '+n+'已生成';},1200);}
+function fakeCopy(b){b.textContent='已复制';setTimeout(()=>b.textContent='复制',1500);}
+function finish(){state.done['p5']=true;
+  $('#content').innerHTML=`<div class="welcome fade"><div class="hero-badge" style="background:var(--green);box-shadow:0 8px 24px rgba(3,127,81,.3)"><i class="fa-solid fa-check"></i></div>
+    <h1>部署完成 · 已可交付</h1><p>MDR 安全体系已在目标账户内全部就绪。威胁检测已从<b style="color:var(--green)">周级降至分钟级</b>。</p>
+    <div class="metrics" style="margin-top:32px"><div class="metric g"><div class="v">100%</div><div class="l">阶段完成度</div></div><div class="metric b"><div class="v">3</div><div class="l">交付文档已生成</div></div><div class="metric a"><div class="v">1</div><div class="l">PPT 即可培训</div></div><div class="metric p"><div class="v">~90%</div><div class="l">审查工作量下降</div></div></div>
+    <button class="btn btn-primary" style="margin-top:24px" onclick="state.current=0;render()"><i class="fa-solid fa-rotate-left"></i> 重新演示</button></div>`;
+  renderProgress();renderNav();}
+
+function drawCharts(){
+  if(typeof Highcharts==='undefined')return;
+  const s=getComputedStyle(document.documentElement),g=v=>s.getPropertyValue(v).trim();
+  const txt=g('--text2'),grid=g('--border-light'),navy=g('--navy');
+  const base={chart:{backgroundColor:'transparent',style:{fontFamily:g('--font')}},title:{text:null},credits:{enabled:false},legend:{itemStyle:{color:txt,fontSize:'11px'}}};
+  if($('#chartRadar')) Highcharts.chart('chartRadar',{...base,chart:{polar:true,backgroundColor:'transparent',style:{fontFamily:g('--font')}},
+    xAxis:{categories:['FSBP','CIS','PCI DSS','IAM','日志','网络'],tickmarkPlacement:'on',lineWidth:0,labels:{style:{color:txt,fontSize:'10.5px'}}},
+    yAxis:{gridLineInterpolation:'polygon',min:0,max:100,gridLineColor:grid,labels:{enabled:false}},
+    tooltip:{shared:true,valueSuffix:'%',backgroundColor:'#fff',borderColor:grid,style:{color:g('--text')}},
+    plotOptions:{series:{marker:{radius:3}}},
+    colors:[g('--text3'),g('--green')],
+    series:[{name:'部署前',data:[41,38,30,52,45,40],fillOpacity:.1,color:g('--text3')},{name:'部署后',data:[86,79,68,88,92,84],fillOpacity:.22,color:g('--green')}]});
+  if($('#chartTrend')) Highcharts.chart('chartTrend',{...base,chart:{type:'areaspline',backgroundColor:'transparent',style:{fontFamily:g('--font')}},
+    xAxis:{categories:['第1周','第2周','第3周','第4周','第5周','第6周'],labels:{style:{color:txt,fontSize:'11px'}},lineColor:grid,tickColor:grid},
+    yAxis:{min:40,max:100,title:{text:null},gridLineColor:grid,labels:{style:{color:txt},format:'{value}'}},
+    tooltip:{valueSuffix:' / 100',backgroundColor:'#fff',borderColor:grid,style:{color:g('--text')}},
+    plotOptions:{areaspline:{fillOpacity:.15,marker:{radius:3},lineWidth:2.5}},legend:{enabled:false},
+    series:[{name:'合规评分',data:[54,63,70,79,84,88],color:g('--primary')}]});
+  if($('#chartSeverity')) Highcharts.chart('chartSeverity',{...base,chart:{type:'bar',backgroundColor:'transparent',style:{fontFamily:g('--font')}},
+    xAxis:{categories:['严重 Critical','高危 High','中危 Medium','低危 Low','信息 Info'],labels:{style:{color:txt,fontSize:'11px'}},lineColor:grid},
+    yAxis:{min:0,title:{text:null},gridLineColor:grid,labels:{style:{color:txt}}},
+    tooltip:{valueSuffix:' 条',backgroundColor:'#fff',borderColor:grid,style:{color:g('--text')}},legend:{enabled:false},
+    plotOptions:{bar:{borderRadius:3,dataLabels:{enabled:true,style:{color:g('--text2'),fontWeight:'600'}},colorByPoint:true}},
+    colors:[g('--red'),'#e8681f',g('--amber'),g('--primary'),g('--text3')],
+    series:[{name:'发现数',data:[1,3,8,14,22]}]});
+}
+
+function render(){
+  renderNav();renderProgress();
+  $('#content').innerHTML=PAGES[STEPS[state.current].id]();
+  $('.main').scrollTop=0;
+  if(STEPS[state.current].id==='p5'){ setTimeout(drawCharts,60); }
+}
+render();
+</script>
+</body>
+</html>

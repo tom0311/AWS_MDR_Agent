@@ -1,0 +1,160 @@
+{
+  "name": "generate_delivery_report",
+  "risk": "READ",
+  "description": "生成交付报告（验收 / SOP / 基线）。",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "deploymentId": {
+        "type": "string",
+        "pattern": "^deploy-\\d{12}-(?!cn-)[a-z]{2}(-gov)?-[a-z]+-\\d$",
+        "description": "deploy-<accountId>-<region>"
+      },
+      "reportType": {
+        "type": "string",
+        "enum": [
+          "acceptance",
+          "sop",
+          "baseline"
+        ]
+      }
+    },
+    "required": [
+      "deploymentId",
+      "reportType"
+    ]
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "title": {
+        "type": "string"
+      },
+      "generatedAt": {
+        "type": "string"
+      },
+      "reportType": {
+        "type": "string",
+        "description": "acceptance | sop | baseline"
+      },
+      "summary": {
+        "type": "object",
+        "properties": {
+          "healthChecks": {
+            "type": "string"
+          },
+          "overallScore": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "standards": {
+            "type": "object"
+          }
+        },
+        "additionalProperties": true
+      },
+      "checks": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "passed": {
+              "type": "boolean"
+            },
+            "detail": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "passed",
+            "detail"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "recommendation": {
+        "type": "string"
+      },
+      "sections": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "heading": {
+              "type": "string"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "heading",
+            "items"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "baseline": {
+        "type": "object",
+        "properties": {
+          "overallScore": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "standards": {
+            "type": "object"
+          },
+          "severityDistribution": {
+            "type": "object"
+          }
+        },
+        "additionalProperties": true
+      },
+      "deployment": {
+        "type": "object",
+        "properties": {
+          "detectionSources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "findingFrequency": {
+            "type": "string"
+          },
+          "remediationPlaybooks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notificationChannels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "required": [
+      "title",
+      "generatedAt",
+      "reportType"
+    ],
+    "additionalProperties": true
+  }
+}

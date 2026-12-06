@@ -1,0 +1,99 @@
+{
+  "name": "estimate_cleanup",
+  "risk": "READ",
+  "description": "只读：列出清理将删除的资源清单（按 type、id 排序）与影响说明。清理审批必须使用这里返回的 manifest。",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "deploymentId": {
+        "type": "string",
+        "pattern": "^deploy-\\d{12}-(?!cn-)[a-z]{2}(-gov)?-[a-z]+-\\d$",
+        "description": "deploy-<accountId>-<region>"
+      },
+      "emptyBuckets": {
+        "type": "boolean",
+        "description": "是否包含堆栈中的 S3 桶"
+      }
+    },
+    "required": [
+      "deploymentId"
+    ]
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "manifest": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "cloudformation_stack",
+                "log_group",
+                "s3_bucket"
+              ]
+            },
+            "id": {
+              "type": "string",
+              "maxLength": 512,
+              "pattern": "^[A-Za-z0-9/_.\\-]{1,512}$"
+            }
+          },
+          "required": [
+            "type",
+            "id"
+          ]
+        }
+      },
+      "impacts": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "impact": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "impact"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "excluded": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      },
+      "emptyBuckets": {
+        "type": "boolean"
+      },
+      "warning": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "manifest",
+      "impacts",
+      "excluded",
+      "emptyBuckets"
+    ],
+    "additionalProperties": true
+  }
+}

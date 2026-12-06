@@ -1,0 +1,106 @@
+{
+  "name": "list_security_findings",
+  "risk": "READ",
+  "description": "未通过的 Security Hub 发现（最多 50 条）。",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "deploymentId": {
+        "type": "string",
+        "pattern": "^deploy-\\d{12}-(?!cn-)[a-z]{2}(-gov)?-[a-z]+-\\d$",
+        "description": "deploy-<accountId>-<region>"
+      }
+    },
+    "required": [
+      "deploymentId"
+    ]
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "findings": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "severity": {
+              "type": "string"
+            },
+            "severityNormalized": {
+              "type": "number"
+            },
+            "controlId": {
+              "type": "string"
+            },
+            "standards": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "resourceId": {
+              "type": "string"
+            },
+            "resourceType": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "remediation": {
+              "type": "string"
+            },
+            "remediationUrl": {
+              "type": "string"
+            },
+            "consoleUrl": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "severity"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "total": {
+        "type": "integer"
+      },
+      "consoleLinks": {
+        "type": "object",
+        "properties": {
+          "findings": {
+            "type": "string"
+          },
+          "standards": {
+            "type": "string"
+          },
+          "controls": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      },
+      "region": {
+        "type": "string"
+      },
+      "error": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "findings",
+      "total"
+    ],
+    "additionalProperties": true
+  }
+}

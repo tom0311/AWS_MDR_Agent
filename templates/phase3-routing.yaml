@@ -1,0 +1,155 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  MDR Phase 3 - Notification Routing: EventBridge rules for severity-based
+  routing, SNS topic for alerts, and optional Chatbot integration.
+
+Parameters:
+  NotificationEmail:
+    Type: String
+    Default: ''
+    Description: Email address for security alert notifications
+
+Conditions:
+  HasEmail: !Not [!Equals [!Ref NotificationEmail, '']]
+
+Resources:
+  # --- SNS Topic ------------------------------------------------------
+  SecurityAlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: mdr-security-alerts
+      DisplayName: MDR Security Alerts
+      KmsMasterKeyId: alias/aws/sns
+      Tags:
+        - Key: Project
+          Value: MDR-Deploy-Wizard
+
+  SecurityAlertsTopicPolicy:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      Topics:
+        - !Ref SecurityAlertsTopic
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: AllowEventBridgePublish
+            Effect: Allow
+            Principal:
+              Service: events.amazonaws.com
+            Action: sns:Publish
+            Resource: !Ref SecurityAlertsTopic
+
+  # Email subscription (if provided)
+  EmailSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: HasEmail
+    Properties:
+      TopicArn: !Ref SecurityAlertsTopic
+      Protocol: email
+      Endpoint: !Ref NotificationEmail
+
+  # --- EventBridge Rules ----------------------------------------------
+
+  # High/Critical severity rule: notify + trigger remediation
+  HighSeverityRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: mdr-high-severity-findings
+      Description: Route HIGH/CRITICAL findings to SNS and remediation
+      State: ENABLED
+      EventPattern:
+        source:
+          - aws.securityhub
+        detail-type:
+          - Security Hub Findings - Imported
+        detail:
+          findings:
+            Severity:
+              Normalized:
+                - numeric:
+                    - '>='
+                    - 70
+      Targets:
+        - Id: SNSHighAlert
+          Arn: !Ref SecurityAlertsTopic
+          InputTransformer:
+            InputPathsMap:
+              title: $.detail.findings[0].Title
+              severity: $.detail.findings[0].Severity.Label
+              account: $.detail.findings[0].AwsAccountId
+              resource: $.detail.findings[0].Resources[0].Id
+              description: $.detail.findings[0].Description
+            InputTemplate: |
+              "-- [<severity>] <title>"
+              "--: <account>"
+              "--: <resource>"
+              "--: <description>"
+              "--: --------------------"
+
+  # Medium severity rule: notify only
+  MediumSeverityRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: mdr-medium-severity-findings
+      Description: Route MEDIUM findings to SNS for awareness
+      State: ENABLED
+      EventPattern:
+        source:
+          - aws.securityhub
+        detail-type:
+          - Security Hub Findings - Imported
+        detail:
+          findings:
+            Severity:
+              Normalized:
+                - numeric:
+                    - '>='
+                    - 40
+                    - '<'
+                    - 70
+      Targets:
+        - Id: SNSMediumAlert
+          Arn: !Ref SecurityAlertsTopic
+          InputTransformer:
+            InputPathsMap:
+              title: $.detail.findings[0].Title
+              severity: $.detail.findings[0].Severity.Label
+              account: $.detail.findings[0].AwsAccountId
+              resource: $.detail.findings[0].Resources[0].Id
+            InputTemplate: |
+              "-- [<severity>] <title>"
+              "--: <account>"
+              "--: <resource>"
+              "--: --------------"
+
+  # GuardDuty high-severity findings (direct from GuardDuty, faster path)
+  GuardDutyHighRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: mdr-guardduty-high-findings
+      Description: Route GuardDuty HIGH/CRITICAL findings directly
+      State: ENABLED
+      EventPattern:
+        source:
+          - aws.guardduty
+        detail-type:
+          - GuardDuty Finding
+        detail:
+          severity:
+            - numeric:
+                - '>='
+                - 7
+      Targets:
+        - Id: SNSGuardDutyHigh
+          Arn: !Ref SecurityAlertsTopic
+
+Outputs:
+  TopicArn:
+    Value: !Ref SecurityAlertsTopic
+    Description: SNS Topic ARN for security alerts
+  HighSeverityRuleArn:
+    Value: !GetAtt HighSeverityRule.Arn
+    Description: EventBridge rule for high severity findings
+  MediumSeverityRuleArn:
+    Value: !GetAtt MediumSeverityRule.Arn
+    Description: EventBridge rule for medium severity findings

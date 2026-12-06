@@ -1,0 +1,709 @@
+{
+  "auth": {
+    "method": "POST",
+    "path": "/api/auth",
+    "request": {
+      "accountId": "123456789012",
+      "region": "us-east-1"
+    },
+    "status": 200,
+    "body": {
+      "deploymentId": "deploy-123456789012-us-east-1",
+      "externalId": "<unstable>",
+      "roleArn": "arn:aws:iam::123456789012:role/MDR-CrossAccount-Role",
+      "templateUrl": "https://norvex-mdr.s3.amazonaws.com/trust-role.yaml"
+    },
+    "compare": "exact"
+  },
+  "verify": {
+    "method": "POST",
+    "path": "/api/verify",
+    "request": {
+      "roleArn": "arn:aws:iam::123456789012:role/MDR-CrossAccount-Role",
+      "externalId": "norvex-mdr-1a2b3c4d-9012",
+      "deploymentId": "deploy-123456789012-us-east-1"
+    },
+    "status": 200,
+    "body": {
+      "connected": true,
+      "roleArn": "arn:aws:iam::123456789012:role/MDR-CrossAccount-Role",
+      "expiration": "<unstable>"
+    },
+    "compare": "exact"
+  },
+  "status_all_before": {
+    "method": "GET",
+    "path": "/api/status/all",
+    "request": null,
+    "status": 200,
+    "body": {
+      "deploymentId": "deploy-123456789012-us-east-1",
+      "accountId": "123456789012",
+      "region": "us-east-1",
+      "connected": true,
+      "phases": {
+        "p1": "pending",
+        "p2": "pending",
+        "p3": "pending",
+        "p4": "pending",
+        "p5": "pending"
+      }
+    },
+    "compare": "exact"
+  },
+  "deploy_p1": {
+    "method": "POST",
+    "path": "/api/deploy/p1",
+    "request": {
+      "deploymentId": "deploy-123456789012-us-east-1"
+    },
+    "status": 200,
+    "body": {
+      "executionArn": "arn:aws:states:local:000000000000:execution:local-p1",
+      "phase": "p1",
+      "status": "done"
+    },
+    "compare": "exact"
+  },
+  "deploy_p2": {
+    "method": "POST",
+    "path": "/api/deploy/p2",
+    "request": {
+      "deploymentId": "deploy-123456789012-us-east-1",
+      "params": {
+        "guardduty_frequency": "15",
+        "fsbp": "true",
+        "cis": "true",
+        "pci": "false"
+      }
+    },
+    "status": 200,
+    "body": {
+      "executionArn": "arn:aws:states:local:000000000000:execution:local-p2",
+      "phase": "p2",
+      "status": "done"
+    },
+    "compare": "exact"
+  },
+  "deploy_p3": {
+    "method": "POST",
+    "path": "/api/deploy/p3",
+    "request": {
+      "deploymentId": "deploy-123456789012-us-east-1",
+      "params": {
+        "email": "secops@example.com"
+      }
+    },
+    "status": 200,
+    "body": {
+      "executionArn": "arn:aws:states:local:000000000000:execution:local-p3",
+      "phase": "p3",
+      "status": "done"
+    },
+    "compare": "exact"
+  },
+  "deploy_p4": {
+    "method": "POST",
+    "path": "/api/deploy/p4",
+    "request": {
+      "deploymentId": "deploy-123456789012-us-east-1",
+      "params": {}
+    },
+    "status": 200,
+    "body": {
+      "executionArn": "arn:aws:states:local:000000000000:execution:local-p4",
+      "phase": "p4",
+      "status": "done"
+    },
+    "compare": "exact"
+  },
+  "deploy_optional": {
+    "method": "POST",
+    "path": "/api/deploy/optional",
+    "request": {
+      "item": "ebs_encryption"
+    },
+    "status": 200,
+    "body": {
+      "status": "done",
+      "message": "LOCAL_MODE: ebs_encryption enabled"
+    },
+    "compare": "exact"
+  },
+  "status_all": {
+    "method": "GET",
+    "path": "/api/status/all",
+    "request": null,
+    "status": 200,
+    "body": {
+      "deploymentId": "deploy-123456789012-us-east-1",
+      "accountId": "123456789012",
+      "region": "us-east-1",
+      "connected": true,
+      "phases": {
+        "p1": "done",
+        "p2": "done",
+        "p3": "done",
+        "p4": "done",
+        "p5": "pending"
+      }
+    },
+    "compare": "exact"
+  },
+  "status_p1": {
+    "method": "GET",
+    "path": "/api/status/p1",
+    "request": null,
+    "status": 200,
+    "body": {
+      "deploymentId": "deploy-123456789012-us-east-1",
+      "phase": "p1",
+      "status": "done",
+      "accountId": "123456789012",
+      "region": "us-east-1"
+    },
+    "compare": "exact"
+  },
+  "status_p5": {
+    "method": "GET",
+    "path": "/api/status/p5",
+    "request": null,
+    "status": 200,
+    "body": {
+      "deploymentId": "deploy-123456789012-us-east-1",
+      "phase": "p5",
+      "status": "pending",
+      "accountId": "123456789012",
+      "region": "us-east-1"
+    },
+    "compare": "exact"
+  },
+  "check_p1": {
+    "method": "GET",
+    "path": "/api/check/p1",
+    "request": null,
+    "status": 200,
+    "body": {
+      "rootMfa": {
+        "checked": true,
+        "enabled": true,
+        "detail": "已启用（模拟）"
+      },
+      "iamAdmin": {
+        "checked": true,
+        "found": true,
+        "users": [
+          "admin"
+        ],
+        "detail": "找到 1 个管理员用户"
+      },
+      "cloudtrail": {
+        "exists": true,
+        "detail": "已配置（模拟）"
+      },
+      "config": {
+        "exists": true,
+        "detail": "已配置（模拟）"
+      },
+      "vpc_flow_logs": {
+        "exists": true,
+        "detail": "2/2 个 VPC 已覆盖（模拟）",
+        "coverage": {
+          "total": 2,
+          "covered": 2,
+          "vpcs": [
+            {
+              "vpcId": "vpc-mock001",
+              "name": "default",
+              "covered": true
+            },
+            {
+              "vpcId": "vpc-mock002",
+              "name": "production",
+              "covered": true
+            }
+          ]
+        }
+      },
+      "budgets": {
+        "exists": true,
+        "detail": "已配置（模拟）"
+      },
+      "allReady": true
+    },
+    "compare": "exact"
+  },
+  "check_p2": {
+    "method": "GET",
+    "path": "/api/check/p2",
+    "request": null,
+    "status": 200,
+    "body": {
+      "guardduty": {
+        "enabled": false,
+        "frequency": "",
+        "detectorId": "",
+        "detail": "LOCAL_MODE"
+      },
+      "securityhub": {
+        "enabled": false,
+        "detail": "LOCAL_MODE"
+      },
+      "standards": {
+        "FSBP": false,
+        "CIS": false,
+        "PCI_DSS": false
+      },
+      "allReady": false
+    },
+    "compare": "exact"
+  },
+  "check_p3": {
+    "method": "GET",
+    "path": "/api/check/p3",
+    "request": null,
+    "status": 200,
+    "body": {
+      "snsTopic": {
+        "exists": false,
+        "arn": "",
+        "detail": "LOCAL_MODE"
+      },
+      "subscriptions": {
+        "count": 0,
+        "confirmed": 0,
+        "detail": "LOCAL_MODE"
+      },
+      "highSeverityRule": {
+        "exists": false,
+        "state": "",
+        "detail": "LOCAL_MODE"
+      },
+      "mediumSeverityRule": {
+        "exists": false,
+        "state": "",
+        "detail": "LOCAL_MODE"
+      },
+      "guarddutyRule": {
+        "exists": false,
+        "state": "",
+        "detail": "LOCAL_MODE"
+      },
+      "allReady": false
+    },
+    "compare": "exact"
+  },
+  "compliance": {
+    "method": "GET",
+    "path": "/api/compliance",
+    "request": null,
+    "status": 200,
+    "body": {
+      "overallScore": 72,
+      "standards": {
+        "FSBP": 86,
+        "CIS": 79,
+        "PCI_DSS": 68
+      },
+      "severityDistribution": {
+        "CRITICAL": 1,
+        "HIGH": 3,
+        "MEDIUM": 8,
+        "LOW": 14,
+        "INFORMATIONAL": 22
+      },
+      "timestamp": "<unstable>",
+      "note": "LOCAL_MODE: simulated data"
+    },
+    "compare": "exact"
+  },
+  "health": {
+    "method": "GET",
+    "path": "/api/health",
+    "request": null,
+    "status": 200,
+    "body": {
+      "checks": [
+        {
+          "name": "GuardDuty 检测器运行中，发现频率 15 分钟",
+          "passed": true,
+          "detail": "LOCAL_MODE"
+        },
+        {
+          "name": "Security Hub 已聚合发现并输出合规评分",
+          "passed": true,
+          "detail": "LOCAL_MODE"
+        },
+        {
+          "name": "EventBridge 高/中危规则命中测试通过",
+          "passed": true,
+          "detail": "LOCAL_MODE"
+        },
+        {
+          "name": "SNS 邮件 + Slack 告警送达确认",
+          "passed": true,
+          "detail": "LOCAL_MODE"
+        },
+        {
+          "name": "ASR 修复堆栈部署成功，Playbook 已加载",
+          "passed": true,
+          "detail": "LOCAL_MODE"
+        },
+        {
+          "name": "样本发现触发自动修复链路验证通过",
+          "passed": true,
+          "detail": "LOCAL_MODE"
+        }
+      ],
+      "totalChecks": 6,
+      "passedChecks": 6,
+      "allPassed": true
+    },
+    "compare": "exact"
+  },
+  "findings": {
+    "method": "GET",
+    "path": "/api/findings",
+    "request": null,
+    "status": 200,
+    "body": {
+      "findings": [
+        {
+          "id": "mock-1",
+          "title": "S3 Bucket should have server-side encryption enabled",
+          "severity": "HIGH",
+          "severityNormalized": 70,
+          "controlId": "S3.4",
+          "standards": [
+            "aws-foundational-security-best-practices/v/1.0.0"
+          ],
+          "resourceId": "arn:aws:s3:::example-bucket",
+          "resourceType": "AwsS3Bucket",
+          "description": "This check ensures S3 buckets have encryption.",
+          "remediation": "Enable default encryption on the bucket.",
+          "remediationUrl": "",
+          "consoleUrl": ""
+        },
+        {
+          "id": "mock-2",
+          "title": "CloudFormation stacks should have termination protection enabled",
+          "severity": "MEDIUM",
+          "severityNormalized": 40,
+          "controlId": "CloudFormation.3",
+          "standards": [
+            "aws-foundational-security-best-practices/v/1.0.0"
+          ],
+          "resourceId": "arn:aws:cloudformation:us-east-1:000000000000:stack/example",
+          "resourceType": "AwsCloudFormationStack",
+          "description": "Termination protection should be enabled.",
+          "remediation": "Enable termination protection.",
+          "remediationUrl": "",
+          "consoleUrl": ""
+        }
+      ],
+      "total": 2,
+      "consoleLinks": {
+        "findings": "https://us-east-1.console.aws.amazon.com/securityhub/home?region=us-east-1#/findings",
+        "standards": "https://us-east-1.console.aws.amazon.com/securityhub/home?region=us-east-1#/standards",
+        "controls": "https://us-east-1.console.aws.amazon.com/securityhub/home?region=us-east-1#/controls"
+      },
+      "region": "us-east-1"
+    },
+    "compare": "exact"
+  },
+  "remediation_history": {
+    "method": "GET",
+    "path": "/api/remediation-history",
+    "request": null,
+    "status": 200,
+    "body": {
+      "executions": [
+        {
+          "name": "mock-exec-001",
+          "status": "SUCCEEDED",
+          "startDate": "2026-07-20T10:30:00Z",
+          "stopDate": "2026-07-20T10:30:12Z",
+          "input": {
+            "playbook": "S3.2",
+            "resource": "arn:aws:s3:::example-bucket"
+          }
+        },
+        {
+          "name": "mock-exec-002",
+          "status": "FAILED",
+          "startDate": "2026-07-20T09:15:00Z",
+          "stopDate": "2026-07-20T09:15:08Z",
+          "input": {
+            "playbook": "EC2.18",
+            "resource": "sg-0123456789"
+          }
+        }
+      ],
+      "total": 2,
+      "stateMachineArn": "arn:aws:states:us-east-1:000000000000:stateMachine:SO0111-SHARR-Orchestrator",
+      "consoleUrl": "https://us-east-1.console.aws.amazon.com/states/home?region=us-east-1#/statemachines"
+    },
+    "compare": "exact"
+  },
+  "report_sop": {
+    "method": "POST",
+    "path": "/api/report",
+    "request": {
+      "action": "generate_report",
+      "reportType": "sop"
+    },
+    "status": 200,
+    "body": {
+      "title": "MDR 运维手册 (SOP)",
+      "generatedAt": "<unstable>",
+      "sections": [
+        {
+          "heading": "日常运维",
+          "items": [
+            "每周登录 Security Hub 查看合规评分变化",
+            "关注邮件/Slack 安全告警，中危以上需 24h 内研判",
+            "每月审查 ASR 修复执行记录（Step Functions 历史）"
+          ]
+        },
+        {
+          "heading": "告警响应",
+          "items": [
+            "HIGH/CRITICAL: 立即响应，确认是否为误报",
+            "MEDIUM: 24h 内研判，决定是否需要修复",
+            "低危/信息: 周度汇总审查"
+          ]
+        },
+        {
+          "heading": "灰度→全自动切换",
+          "items": [
+            "观察 ASR 修复行为 2-4 周，确认无误报",
+            "在 Phase 4 页面将修复模式切换为全自动",
+            "或在 Security Hub 控制台通过 Actions 菜单手动触发修复"
+          ]
+        },
+        {
+          "heading": "工具维护",
+          "items": [
+            "工具常驻成本 < $1/月，无需特殊维护",
+            "版本更新: 更新 MDR-Deploy-Wizard 堆栈即可",
+            "卸载: 删除 MDR-Deploy-Wizard 堆栈（安全资源可保留）"
+          ]
+        }
+      ],
+      "reportType": "sop"
+    },
+    "compare": "exact"
+  },
+  "report_acceptance": {
+    "method": "POST",
+    "path": "/api/report",
+    "request": {
+      "action": "generate_report",
+      "reportType": "acceptance"
+    },
+    "status": 200,
+    "body": {
+      "title": "MDR 部署验收报告",
+      "generatedAt": "<unstable>",
+      "summary": {
+        "healthChecks": "1/6 通过",
+        "overallScore": null,
+        "standards": {
+          "FSBP": null,
+          "CIS": null,
+          "PCI_DSS": null
+        }
+      },
+      "checks": [
+        {
+          "name": "GuardDuty 检测器运行中",
+          "passed": false,
+          "detail": "未找到检测器"
+        },
+        {
+          "name": "Security Hub 已聚合发现并输出合规评分",
+          "passed": true,
+          "detail": "已有发现: False"
+        },
+        {
+          "name": "EventBridge 高/中危规则命中测试通过",
+          "passed": false,
+          "detail": "活跃规则数: 0"
+        },
+        {
+          "name": "SNS 告警送达",
+          "passed": false,
+          "detail": "Topic 未创建"
+        },
+        {
+          "name": "ASR 修复堆栈",
+          "passed": false,
+          "detail": "An error occurred (ValidationError) when calling the DescribeStacks operation: Stack with id mdr-asr-orchestrator does not exist"
+        },
+        {
+          "name": "全部 MDR 堆栈健康检查通过",
+          "passed": false,
+          "detail": "健康堆栈: 0/3"
+        }
+      ],
+      "recommendation": "部分检查未通过，建议排查后重新验证。",
+      "reportType": "acceptance"
+    },
+    "compare": "keys"
+  },
+  "report_baseline": {
+    "method": "POST",
+    "path": "/api/report",
+    "request": {
+      "action": "generate_report",
+      "reportType": "baseline"
+    },
+    "status": 200,
+    "body": {
+      "title": "MDR 合规基线报告",
+      "generatedAt": "<unstable>",
+      "baseline": {
+        "overallScore": null,
+        "standards": {
+          "FSBP": null,
+          "CIS": null,
+          "PCI_DSS": null
+        },
+        "severityDistribution": {
+          "CRITICAL": 0,
+          "HIGH": 0,
+          "MEDIUM": 0,
+          "LOW": 0,
+          "INFORMATIONAL": 0
+        }
+      },
+      "deployment": {
+        "detectionSources": [
+          "GuardDuty",
+          "Security Hub",
+          "Config",
+          "CloudTrail"
+        ],
+        "findingFrequency": "15 分钟",
+        "remediationPlaybooks": [
+          "S3 公开访问阻断",
+          "安全组高危端口收敛",
+          "CloudTrail 日志加密"
+        ],
+        "notificationChannels": [
+          "Email (SNS)",
+          "Slack (Chatbot)"
+        ]
+      },
+      "reportType": "baseline"
+    },
+    "compare": "keys"
+  },
+  "sns_subscribe": {
+    "method": "POST",
+    "path": "/api/sns/subscribe",
+    "request": {
+      "email": "secops@example.com",
+      "topicName": "mdr-security-alerts"
+    },
+    "status": 200,
+    "body": {
+      "success": true,
+      "message": "LOCAL_MODE: 模拟发送订阅确认邮件到 secops@example.com",
+      "subscriptionArn": "pending confirmation"
+    },
+    "compare": "exact"
+  },
+  "sns_test": {
+    "method": "POST",
+    "path": "/api/sns/test",
+    "request": {},
+    "status": 200,
+    "body": {
+      "success": true,
+      "message": "LOCAL_MODE: 模拟发送测试告警",
+      "messageId": "local-test-msg-001"
+    },
+    "compare": "exact"
+  },
+  "cleanup_preflight": {
+    "method": "GET",
+    "path": "/api/cleanup/preflight",
+    "request": null,
+    "status": 200,
+    "body": {
+      "hasBucketsWithData": false,
+      "buckets": []
+    },
+    "compare": "exact"
+  },
+  "cleanup": {
+    "method": "POST",
+    "path": "/api/cleanup",
+    "request": {
+      "resetState": true,
+      "emptyBuckets": false
+    },
+    "status": 200,
+    "body": {
+      "started": true,
+      "message": "LOCAL_MODE: 清理已完成"
+    },
+    "compare": "exact"
+  },
+  "cleanup_status": {
+    "method": "GET",
+    "path": "/api/cleanup/status",
+    "request": null,
+    "status": 200,
+    "body": {
+      "inProgress": false,
+      "done": true,
+      "results": [
+        {
+          "stack": "mdr-asr-orchestrator",
+          "status": "deleted"
+        },
+        {
+          "stack": "mdr-routing",
+          "status": "deleted"
+        },
+        {
+          "stack": "mdr-foundation",
+          "status": "deleted"
+        },
+        {
+          "stack": "MDR-CrossAccount-Role",
+          "status": "deleted"
+        }
+      ],
+      "progress": "4/4",
+      "elapsedTotal": "<unstable>",
+      "success": true,
+      "hasErrors": false
+    },
+    "compare": "exact"
+  },
+  "cleanup_retry": {
+    "method": "POST",
+    "path": "/api/cleanup/retry",
+    "request": {},
+    "status": 200,
+    "body": {
+      "started": true,
+      "message": "LOCAL_MODE: nothing to retry"
+    },
+    "compare": "exact"
+  },
+  "status_all_after_cleanup": {
+    "method": "GET",
+    "path": "/api/status/all",
+    "request": null,
+    "status": 200,
+    "body": {
+      "phases": {},
+      "connected": false
+    },
+    "compare": "exact"
+  }
+}

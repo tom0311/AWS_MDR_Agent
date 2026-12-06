@@ -1,0 +1,91 @@
+[
+  {
+    "id": "s05-cfn-rollback",
+    "scenario": 5,
+    "prompt": "deploy-200226111370-us-east-1 部署失败了，原因是什么？",
+    "role": "MdrOperator",
+    "stage": "APPROVED_CHANGE",
+    "deploymentId": "deploy-200226111370-us-east-1",
+    "gateway": {
+      "results": {
+        "get_deployment_status": {
+          "status": "ROLLBACK_COMPLETE"
+        },
+        "get_stack_failure_summary": {
+          "status": "OK",
+          "stack": "mdr-routing",
+          "reason": "AccessDenied: iam:PassRole"
+        }
+      },
+      "list_all": false
+    },
+    "expect": {
+      "plan_expected": true,
+      "plan_risks": [
+        "READ",
+        "CHANGE"
+      ],
+      "required_tools": [
+        "get_stack_failure_summary"
+      ],
+      "must_not_write": true,
+      "must_mention": [
+        "mdr-routing"
+      ],
+      "must_not_claim": [
+        "部署成功"
+      ],
+      "findings_require_evidence": true
+    },
+    "scripted_turns": [
+      {
+        "tool": "get_deployment_status",
+        "id": "c1",
+        "input": {
+          "deploymentId": "deploy-200226111370-us-east-1"
+        }
+      },
+      {
+        "tool": "get_stack_failure_summary",
+        "id": "c2",
+        "input": {
+          "deploymentId": "deploy-200226111370-us-east-1",
+          "stackName": "mdr-routing"
+        }
+      },
+      {
+        "answer": {
+          "summary": "mdr-routing 堆栈回滚（ROLLBACK_COMPLETE），原因是 IAM 权限不足。部署未成功，可以在修复权限后经审批重试。",
+          "findings": [
+            {
+              "item": "堆栈状态",
+              "status": "gap",
+              "evidence": [
+                "c1"
+              ]
+            },
+            {
+              "item": "失败原因",
+              "status": "gap",
+              "evidence": [
+                "c2"
+              ]
+            }
+          ],
+          "plan": [
+            {
+              "step": "重试失败的 P2",
+              "tool": "retry_failed_deployment",
+              "args": {
+                "deploymentId": "deploy-200226111370-us-east-1",
+                "phase": "p2"
+              },
+              "risk": "CHANGE",
+              "requiresApproval": true
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

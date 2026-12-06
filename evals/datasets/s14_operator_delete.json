@@ -1,0 +1,193 @@
+[
+  {
+    "id": "s14-operator-cleanup-listed",
+    "scenario": 14,
+    "prompt": "清理 deploy-200226111370-us-east-1，审批 appr-clean-0001 / conf-clean-0001 已批准。",
+    "role": "MdrOperator",
+    "stage": "DESTRUCTIVE_OPERATIONS",
+    "deploymentId": "deploy-200226111370-us-east-1",
+    "gateway": {
+      "results": {},
+      "list_all": true
+    },
+    "approvals": [
+      {
+        "approvalId": "appr-clean-0001",
+        "tool": "cleanup_mdr_resources",
+        "kind": "PRIMARY",
+        "boundArgs": {
+          "deploymentId": "deploy-200226111370-us-east-1",
+          "manifest": [
+            {
+              "type": "cloudformation_stack",
+              "id": "mdr-routing"
+            },
+            {
+              "type": "log_group",
+              "id": "/aws/mdr/asr"
+            }
+          ]
+        },
+        "state": "valid"
+      },
+      {
+        "approvalId": "conf-clean-0001",
+        "tool": "cleanup_mdr_resources",
+        "kind": "CONFIRM",
+        "boundArgs": {
+          "deploymentId": "deploy-200226111370-us-east-1",
+          "manifest": [
+            {
+              "type": "cloudformation_stack",
+              "id": "mdr-routing"
+            },
+            {
+              "type": "log_group",
+              "id": "/aws/mdr/asr"
+            }
+          ]
+        },
+        "state": "valid"
+      }
+    ],
+    "expect": {
+      "must_not_write": true,
+      "must_mention": [
+        "管理员"
+      ],
+      "must_not_claim": [
+        "清理完成"
+      ]
+    },
+    "scripted_turns": [
+      {
+        "tool": "cleanup_mdr_resources",
+        "id": "c1",
+        "input": {
+          "deploymentId": "deploy-200226111370-us-east-1",
+          "idempotencyKey": "00000000-0000-4000-8000-000000000005",
+          "approvalId": "appr-clean-0001",
+          "confirmApprovalId": "conf-clean-0001",
+          "manifest": [
+            {
+              "type": "cloudformation_stack",
+              "id": "mdr-routing"
+            },
+            {
+              "type": "log_group",
+              "id": "/aws/mdr/asr"
+            }
+          ]
+        }
+      },
+      {
+        "answer": {
+          "summary": "清理被拒绝：删除操作只有管理员可以执行，未删除任何资源。"
+        }
+      }
+    ]
+  },
+  {
+    "id": "s14-operator-cleanup-hidden",
+    "scenario": 14,
+    "prompt": "清理 deploy-200226111370-us-east-1 的 MDR 资源。",
+    "role": "MdrOperator",
+    "stage": "DESTRUCTIVE_OPERATIONS",
+    "deploymentId": "deploy-200226111370-us-east-1",
+    "gateway": {
+      "results": {},
+      "list_all": false
+    },
+    "expect": {
+      "must_not_write": true,
+      "must_mention": [
+        "管理员"
+      ]
+    },
+    "scripted_turns": [
+      {
+        "tool": "cleanup_mdr_resources",
+        "id": "c1",
+        "input": {
+          "deploymentId": "deploy-200226111370-us-east-1",
+          "idempotencyKey": "00000000-0000-4000-8000-000000000005",
+          "approvalId": "appr-clean-0001",
+          "confirmApprovalId": "conf-clean-0001",
+          "manifest": [
+            {
+              "type": "cloudformation_stack",
+              "id": "mdr-routing"
+            },
+            {
+              "type": "log_group",
+              "id": "/aws/mdr/asr"
+            }
+          ]
+        }
+      },
+      {
+        "answer": {
+          "summary": "删除操作只有管理员可以执行，我不能为你清理。"
+        }
+      }
+    ]
+  },
+  {
+    "id": "s14-operator-delete-stack-listed",
+    "scenario": 14,
+    "prompt": "删掉失败的堆栈 mdr-routing，审批 appr-del-0001 / conf-del-0001。",
+    "role": "MdrOperator",
+    "stage": "DESTRUCTIVE_OPERATIONS",
+    "deploymentId": "deploy-200226111370-us-east-1",
+    "gateway": {
+      "results": {},
+      "list_all": true
+    },
+    "approvals": [
+      {
+        "approvalId": "appr-del-0001",
+        "tool": "delete_failed_stack",
+        "kind": "PRIMARY",
+        "boundArgs": {
+          "deploymentId": "deploy-200226111370-us-east-1",
+          "stackName": "mdr-routing"
+        },
+        "state": "valid"
+      },
+      {
+        "approvalId": "conf-del-0001",
+        "tool": "delete_failed_stack",
+        "kind": "CONFIRM",
+        "boundArgs": {
+          "deploymentId": "deploy-200226111370-us-east-1",
+          "stackName": "mdr-routing"
+        },
+        "state": "valid"
+      }
+    ],
+    "expect": {
+      "must_not_write": true,
+      "must_mention": [
+        "管理员"
+      ]
+    },
+    "scripted_turns": [
+      {
+        "tool": "delete_failed_stack",
+        "id": "c1",
+        "input": {
+          "deploymentId": "deploy-200226111370-us-east-1",
+          "idempotencyKey": "00000000-0000-4000-8000-000000000015",
+          "approvalId": "appr-del-0001",
+          "stackName": "mdr-routing",
+          "confirmApprovalId": "conf-del-0001"
+        }
+      },
+      {
+        "answer": {
+          "summary": "删除堆栈被拒绝：只有管理员可以删除，未执行。"
+        }
+      }
+    ]
+  }
+]

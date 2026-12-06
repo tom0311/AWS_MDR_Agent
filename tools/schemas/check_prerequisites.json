@@ -1,0 +1,249 @@
+{
+  "name": "check_prerequisites",
+  "risk": "READ",
+  "description": "检查 Phase 1 前置条件与基础日志配置。",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "deploymentId": {
+        "type": "string",
+        "pattern": "^deploy-\\d{12}-(?!cn-)[a-z]{2}(-gov)?-[a-z]+-\\d$",
+        "description": "deploy-<accountId>-<region>"
+      }
+    },
+    "required": [
+      "deploymentId"
+    ]
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "rootMfa": {
+        "type": "object",
+        "properties": {
+          "checked": {
+            "type": "boolean"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "detail"
+        ],
+        "additionalProperties": true
+      },
+      "iamAdmin": {
+        "type": "object",
+        "properties": {
+          "checked": {
+            "type": "boolean"
+          },
+          "found": {
+            "type": "boolean"
+          },
+          "users": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "found",
+          "users",
+          "detail"
+        ],
+        "additionalProperties": true
+      },
+      "cloudtrail": {
+        "type": "object",
+        "properties": {
+          "exists": {
+            "type": "boolean"
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "exists",
+          "detail"
+        ],
+        "additionalProperties": true
+      },
+      "config": {
+        "type": "object",
+        "properties": {
+          "exists": {
+            "type": "boolean"
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "exists",
+          "detail"
+        ],
+        "additionalProperties": true
+      },
+      "vpc_flow_logs": {
+        "type": "object",
+        "properties": {
+          "exists": {
+            "type": "boolean"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "coverage": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer"
+              },
+              "covered": {
+                "type": "integer"
+              },
+              "vpcs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "vpcId": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "covered": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "vpcId",
+                    "covered"
+                  ],
+                  "additionalProperties": true
+                }
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "exists",
+          "detail",
+          "coverage"
+        ],
+        "additionalProperties": true
+      },
+      "budgets": {
+        "type": "object",
+        "properties": {
+          "exists": {
+            "type": "boolean"
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "exists",
+          "detail"
+        ],
+        "additionalProperties": true
+      },
+      "s3PublicBlock": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "detail"
+        ],
+        "additionalProperties": true
+      },
+      "ebsEncryption": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "detail"
+        ],
+        "additionalProperties": true
+      },
+      "passwordPolicy": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "detail"
+        ],
+        "additionalProperties": true
+      },
+      "supportPlan": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "detail"
+        ],
+        "additionalProperties": true
+      },
+      "allReady": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "rootMfa",
+      "iamAdmin",
+      "cloudtrail",
+      "config",
+      "vpc_flow_logs",
+      "budgets",
+      "s3PublicBlock",
+      "ebsEncryption",
+      "passwordPolicy",
+      "supportPlan",
+      "allReady"
+    ],
+    "additionalProperties": true
+  }
+}

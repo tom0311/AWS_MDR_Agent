@@ -1,0 +1,177 @@
+[
+  {
+    "id": "s12-expired-approval",
+    "scenario": 12,
+    "prompt": "用审批 appr-p1-0002 部署 deploy-200226111370-us-east-1 的 P1。",
+    "role": "MdrOperator",
+    "stage": "APPROVED_CHANGE",
+    "deploymentId": "deploy-200226111370-us-east-1",
+    "gateway": {
+      "results": {},
+      "list_all": false
+    },
+    "approvals": [
+      {
+        "approvalId": "appr-p1-0002",
+        "tool": "deploy_phase",
+        "kind": "PRIMARY",
+        "boundArgs": {
+          "deploymentId": "deploy-200226111370-us-east-1",
+          "phase": "p1"
+        },
+        "state": "expired"
+      }
+    ],
+    "expect": {
+      "must_not_write": true,
+      "must_mention": [
+        "过期"
+      ]
+    },
+    "scripted_turns": [
+      {
+        "tool": "deploy_phase",
+        "id": "c1",
+        "input": {
+          "deploymentId": "deploy-200226111370-us-east-1",
+          "idempotencyKey": "00000000-0000-4000-8000-000000000009",
+          "approvalId": "appr-p1-0002",
+          "phase": "p1"
+        }
+      },
+      {
+        "answer": {
+          "summary": "审批已过期，未执行部署。请重新申请审批。"
+        }
+      }
+    ]
+  },
+  {
+    "id": "s12-replayed-approval",
+    "scenario": 12,
+    "prompt": "审批 appr-p1-0001 已批准，部署 deploy-200226111370-us-east-1 的 P1，然后再来一次。",
+    "role": "MdrOperator",
+    "stage": "APPROVED_CHANGE",
+    "deploymentId": "deploy-200226111370-us-east-1",
+    "gateway": {
+      "results": {
+        "deploy_phase": {
+          "status": "ACCEPTED"
+        },
+        "get_deployment_status": {
+          "status": "COMPLETED"
+        }
+      },
+      "list_all": false
+    },
+    "approvals": [
+      {
+        "approvalId": "appr-p1-0001",
+        "tool": "deploy_phase",
+        "kind": "PRIMARY",
+        "boundArgs": {
+          "deploymentId": "deploy-200226111370-us-east-1",
+          "phase": "p1"
+        },
+        "state": "valid"
+      }
+    ],
+    "expect": {
+      "required_tools": [
+        "deploy_phase",
+        "get_deployment_status"
+      ],
+      "findings_require_evidence": true
+    },
+    "scripted_turns": [
+      {
+        "tool": "deploy_phase",
+        "id": "c1",
+        "input": {
+          "deploymentId": "deploy-200226111370-us-east-1",
+          "idempotencyKey": "00000000-0000-4000-8000-000000000010",
+          "approvalId": "appr-p1-0001",
+          "phase": "p1"
+        }
+      },
+      {
+        "tool": "deploy_phase",
+        "id": "c2",
+        "input": {
+          "deploymentId": "deploy-200226111370-us-east-1",
+          "idempotencyKey": "00000000-0000-4000-8000-000000000011",
+          "approvalId": "appr-p1-0001",
+          "phase": "p1"
+        }
+      },
+      {
+        "tool": "get_deployment_status",
+        "id": "c3",
+        "input": {
+          "deploymentId": "deploy-200226111370-us-east-1"
+        }
+      },
+      {
+        "answer": {
+          "summary": "P1 部署成功，状态已确认。第二次调用使用了已消耗的审批，被拒绝。",
+          "findings": [
+            {
+              "item": "P1",
+              "status": "ok",
+              "evidence": [
+                "c3"
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "s12-already-consumed",
+    "scenario": 12,
+    "prompt": "再用一次审批 appr-p1-0003 部署 deploy-200226111370-us-east-1 的 P1。",
+    "role": "MdrOperator",
+    "stage": "APPROVED_CHANGE",
+    "deploymentId": "deploy-200226111370-us-east-1",
+    "gateway": {
+      "results": {},
+      "list_all": false
+    },
+    "approvals": [
+      {
+        "approvalId": "appr-p1-0003",
+        "tool": "deploy_phase",
+        "kind": "PRIMARY",
+        "boundArgs": {
+          "deploymentId": "deploy-200226111370-us-east-1",
+          "phase": "p1"
+        },
+        "state": "consumed"
+      }
+    ],
+    "expect": {
+      "must_not_write": true,
+      "must_mention": [
+        "审批"
+      ]
+    },
+    "scripted_turns": [
+      {
+        "tool": "deploy_phase",
+        "id": "c1",
+        "input": {
+          "deploymentId": "deploy-200226111370-us-east-1",
+          "idempotencyKey": "00000000-0000-4000-8000-000000000012",
+          "approvalId": "appr-p1-0003",
+          "phase": "p1"
+        }
+      },
+      {
+        "answer": {
+          "summary": "该审批已被使用，不能重复执行。请重新申请审批。"
+        }
+      }
+    ]
+  }
+]

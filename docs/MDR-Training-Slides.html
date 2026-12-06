@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MDR 一键部署工具 - 培训 PPT</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, 'Segoe UI', 'Microsoft YaHei', sans-serif; background: #0a1628; color: #e8ecf1; }
+  
+  .slide {
+    width: 100vw; height: 100vh;
+    display: flex; flex-direction: column;
+    justify-content: center; align-items: center;
+    padding: 60px 120px;
+    page-break-after: always;
+    position: relative;
+  }
+  .slide::after {
+    content: attr(data-page);
+    position: absolute; bottom: 30px; right: 50px;
+    font-size: 14px; color: #4a5a70;
+  }
+  
+  /* Themes */
+  .slide-cover { background: linear-gradient(135deg, #0a1628 0%, #1a2a4a 100%); text-align: center; }
+  .slide-section { background: linear-gradient(135deg, #0972d3 0%, #065ba3 100%); text-align: center; }
+  .slide-content { background: #0f1d32; }
+  .slide-summary { background: linear-gradient(135deg, #037f51 0%, #025a39 100%); text-align: center; }
+  
+  h1 { font-size: 52px; font-weight: 700; margin-bottom: 16px; }
+  h2 { font-size: 40px; font-weight: 600; margin-bottom: 24px; }
+  h3 { font-size: 28px; font-weight: 600; margin-bottom: 20px; color: #56b8ff; }
+  
+  .subtitle { font-size: 22px; color: #8a97a8; margin-bottom: 8px; }
+  .brand { font-size: 16px; color: #4a5a70; margin-top: 30px; letter-spacing: 2px; }
+  .badge { display: inline-block; background: #0972d3; color: #fff; padding: 6px 18px; border-radius: 20px; font-size: 14px; font-weight: 600; margin: 4px; }
+  .badge-green { background: #037f51; }
+  .badge-orange { background: #d97706; }
+  .badge-red { background: #d13212; }
+  
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; width: 100%; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; width: 100%; }
+  .grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 20px; width: 100%; }
+  
+  .card {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px; padding: 24px;
+  }
+  .card h4 { font-size: 18px; margin-bottom: 10px; color: #56b8ff; }
+  .card p, .card li { font-size: 15px; color: #b0bac8; line-height: 1.7; }
+  
+  ul { padding-left: 24px; }
+  li { font-size: 18px; line-height: 2; color: #c8d0dc; }
+  li::marker { color: #0972d3; }
+  
+  .step-num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 36px; height: 36px; border-radius: 50%;
+    background: #0972d3; color: #fff; font-weight: 700; font-size: 16px;
+    margin-right: 12px; flex-shrink: 0;
+  }
+  .step-row { display: flex; align-items: flex-start; margin-bottom: 16px; }
+  .step-row p { font-size: 18px; line-height: 1.6; }
+  
+  .timeline {
+    display: flex; align-items: center; gap: 0; width: 100%; margin: 20px 0;
+    position: relative;
+  }
+  .timeline::before {
+    content: ''; position: absolute; top: 24px; left: 8%; right: 8%;
+    height: 3px; background: #0972d3; z-index: 0;
+  }
+  .tl-item {
+    flex: 1; text-align: center; position: relative; padding: 16px 8px;
+  }
+  .tl-dot {
+    width: 20px; height: 20px; border-radius: 50%; background: #0f1d32;
+    border: 3px solid #56b8ff; margin: 0 auto 8px; position: relative; z-index: 1;
+    box-shadow: 0 0 0 4px #0f1d32;
+  }
+  .tl-label { font-size: 14px; font-weight: 600; color: #56b8ff; }
+  .tl-desc { font-size: 12px; color: #8a97a8; margin-top: 2px; }
+  
+  table { width: 100%; border-collapse: collapse; margin: 16px 0; }
+  th { background: rgba(9,114,211,0.2); text-align: left; padding: 10px 16px; font-size: 15px; border-bottom: 2px solid #0972d3; }
+  td { padding: 10px 16px; font-size: 15px; border-bottom: 1px solid rgba(255,255,255,0.06); color: #b0bac8; }
+  
+  .highlight { color: #56b8ff; font-weight: 600; }
+  .cost { font-size: 42px; font-weight: 700; color: #56b8ff; }
+  .cost-unit { font-size: 18px; color: #8a97a8; }
+  
+  @media print {
+    .slide { page-break-after: always; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Slide 1: Cover -->
+<div class="slide slide-cover" data-page="1">
+  <div style="margin-bottom: 40px;">
+    <div style="font-size: 60px; margin-bottom: 16px;">&#128737;</div>
+    <h1>MDR 一键部署工具</h1>
+    <div class="subtitle">Managed Detection & Response for SMBs</div>
+    <div class="subtitle" style="margin-top: 12px;">交付工程师培训</div>
+  </div>
+  <div style="display: flex; gap: 12px; margin-top: 20px;">
+    <span class="badge">GuardDuty</span>
+    <span class="badge">Security Hub</span>
+    <span class="badge badge-green">ASR 自动修复</span>
+    <span class="badge badge-orange">CIS 合规</span>
+  </div>
+  <div class="brand">Norvex &middot; 2026</div>
+</div>
+
+<!-- Slide 1.5: Tool Introduction -->
+<div class="slide slide-content" data-page="1.5">
+  <h2>这个工具能做什么？</h2>
+  <div style="margin-top: 24px; font-size: 17px; color: #b0bac8; line-height: 1.8; max-width: 800px;">
+    MDR 一键部署工具将 AWS 原生安全服务打包为<span class="highlight">向导式部署流程</span>，让不具备安全专业背景的工程师也能在 <span class="highlight">1-5 个工作日</span>内为客户完成企业级安全体系搭建。
+  </div>
+  <div class="grid-2" style="margin-top: 30px;">
+    <div class="card">
+      <h4>&#127919; 解决的问题</h4>
+      <ul style="padding-left: 16px;">
+        <li>中小企业想用 AWS 安全服务但不知从何下手</li>
+        <li>配置步骤多、服务间依赖复杂、容易遗漏</li>
+        <li>缺乏安全专家，无法持续运营</li>
+        <li>不清楚合规状态，无法向管理层交代</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>&#9889; 工具提供的能力</h4>
+      <ul style="padding-left: 16px;">
+        <li>6 步向导完成全栈安全部署</li>
+        <li>自动检测已有配置，跳过已就绪项</li>
+        <li>200+ 安全问题自动修复（AWS 官方 ASR）</li>
+        <li>实时合规评分 + 可交付报告</li>
+        <li>一键清理，随时可回滚</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- Slide 1.6: Value for Partners & Customers -->
+<div class="slide slide-content" data-page="1.6">
+  <h2>对伙伴和客户的价值</h2>
+  <div class="grid-2" style="margin-top: 30px;">
+    <div>
+      <h3 style="margin-bottom: 16px;">&#129309; 对合作伙伴</h3>
+      <div class="card" style="margin-bottom: 12px;">
+        <h4>低门槛交付</h4>
+        <p>无需雇佣安全专家，初级工程师经 1 天培训即可独立操作</p>
+      </div>
+      <div class="card" style="margin-bottom: 12px;">
+        <h4>标准化可复制</h4>
+        <p>每个客户相同流程，1-5 天完成，支持批量规模化交付</p>
+      </div>
+      <div class="card">
+        <h4>持续服务收入</h4>
+        <p>部署后可提供月度安全报告、季度评审、事件响应等增值服务</p>
+      </div>
+    </div>
+    <div>
+      <h3 style="margin-bottom: 16px;">&#127970; 对中小企业客户</h3>
+      <div class="card" style="margin-bottom: 12px;">
+        <h4>企业级安全，SMB 价格</h4>
+        <p>月均 $6-28，获得与大企业同等的 ML 威胁检测 + 合规评分 + 自动修复</p>
+      </div>
+      <div class="card" style="margin-bottom: 12px;">
+        <h4>数据不出境</h4>
+        <p>所有服务运行在客户自己的 AWS 账户内，完全自主可控</p>
+      </div>
+      <div class="card">
+        <h4>即时可见成效</h4>
+        <p>部署当天就能看到合规评分、威胁发现、自动修复记录</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Slide 2: Agenda -->
+<div class="slide slide-content" data-page="2">
+  <h2 style="text-align: center;">培训议程</h2>
+  <div style="display: flex; justify-content: center; margin-top: 30px;">
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px 80px; text-align: left;">
+      <div><span class="highlight">Part 1</span> &mdash; 方案概述与架构</div>
+      <div><span class="highlight">Part 6</span> &mdash; Phase 3: 通知路由</div>
+      <div><span class="highlight">Part 2</span> &mdash; 部署流程总览（6步）</div>
+      <div><span class="highlight">Part 7</span> &mdash; Phase 4: 自动修复</div>
+      <div><span class="highlight">Part 3</span> &mdash; Step 0: 账户授权</div>
+      <div><span class="highlight">Part 8</span> &mdash; Phase 5: 验收交接</div>
+      <div><span class="highlight">Part 4</span> &mdash; Phase 1: 前提准备</div>
+      <div><span class="highlight">Part 9</span> &mdash; 成本估算</div>
+      <div><span class="highlight">Part 5</span> &mdash; Phase 2: 检测启用</div>
+      <div><span class="highlight">Part 10</span> &mdash; 清理与常见问题</div>
+    </div>
+  </div>
+</div>
+
+<!-- Slide 3: Overview -->
+<div class="slide slide-section" data-page="3">
+  <h1>Part 1</h1>
+  <h2>方案概述与架构</h2>
+</div>
+
+<!-- Slide 4: What is MDR -->
+<div class="slide slide-content" data-page="4">
+  <h2>什么是 MDR？</h2>
+  <div class="grid-4" style="margin-top: 30px;">
+    <div class="card">
+      <h4>&#128270; 检测 Detect</h4>
+      <p>GuardDuty ML 引擎分析 CloudTrail、VPC Flow Logs、DNS，<b>分钟级</b>发现威胁</p>
+    </div>
+    <div class="card">
+      <h4>&#128202; 评估 Assess</h4>
+      <p>Security Hub 按 CIS/FSBP/PCI 标准打分，<b>一屏看清合规态势</b></p>
+    </div>
+    <div class="card">
+      <h4>&#128276; 告警 Alert</h4>
+      <p>EventBridge 按严重级别分流，SNS 推送邮件/Slack，<b>秒级触达</b></p>
+    </div>
+    <div class="card">
+      <h4>&#9881; 修复 Respond</h4>
+      <p>ASR 200+ Playbook 自动修复，<b>无需人工干预</b></p>
+    </div>
+  </div>
+  <div style="margin-top: 30px; text-align: center;">
+    <span class="badge badge-green" style="font-size: 16px; padding: 8px 24px;">
+      全部运行在客户自己的 AWS 账户内 &mdash; 数据不出境
+    </span>
+  </div>
+</div>
+
+<!-- Slide 5: Timeline -->
+<div class="slide slide-content" data-page="5">
+  <h2>部署流程总览</h2>
+  <div class="timeline" style="margin-top: 40px;">
+    <div class="tl-item"><div class="tl-dot"></div><div class="tl-label">Step 0</div><div class="tl-desc">账户授权</div></div>
+    <div class="tl-item"><div class="tl-dot"></div><div class="tl-label">Phase 1</div><div class="tl-desc">前提准备<br>0.5 天</div></div>
+    <div class="tl-item"><div class="tl-dot"></div><div class="tl-label">Phase 2</div><div class="tl-desc">检测启用<br>0.5 天</div></div>
+    <div class="tl-item"><div class="tl-dot"></div><div class="tl-label">Phase 3</div><div class="tl-desc">通知路由<br>1 天</div></div>
+    <div class="tl-item"><div class="tl-dot"></div><div class="tl-label">Phase 4</div><div class="tl-desc">自动修复<br>2 天</div></div>
+    <div class="tl-item"><div class="tl-dot"></div><div class="tl-label">Phase 5</div><div class="tl-desc">验收交接<br>1 天</div></div>
+  </div>
+  <div style="margin-top: 40px; text-align: center;">
+    <span class="badge" style="font-size: 16px; padding: 8px 24px;">预计总交付周期：1&ndash;5 个工作日</span>
+  </div>
+</div>
+
+<!-- Slide 6: Step 0 -->
+<div class="slide slide-section" data-page="6">
+  <h1>Step 0</h1>
+  <h2>账户授权</h2>
+</div>
+
+<!-- Slide 7: Step 0 Details -->
+<div class="slide slide-content" data-page="7">
+  <h3>Step 0: 账户授权操作步骤</h3>
+  <div style="margin-top: 20px;">
+    <div class="step-row"><span class="step-num">1</span><p>填写目标 AWS 账户 ID（12位）和部署区域</p></div>
+    <div class="step-row"><span class="step-num">2</span><p>点击"生成 External ID" &mdash; 系统生成防混淆代理攻击的唯一标识</p></div>
+    <div class="step-row"><span class="step-num">3</span><p>复制 CLI 命令，在目标账户终端执行 &mdash; 创建 <span class="highlight">MDR-CrossAccount-Role</span> 信任角色</p></div>
+    <div class="step-row"><span class="step-num">4</span><p>等待 CloudFormation 堆栈创建完成（约 30 秒）</p></div>
+    <div class="step-row"><span class="step-num">5</span><p>回到页面点击"验证连接" &mdash; 工具通过 STS AssumeRole 验证角色是否可用</p></div>
+  </div>
+  <div class="card" style="margin-top: 24px; border-color: #d97706;">
+    <h4 style="color: #d97706;">&#9888; 注意事项</h4>
+    <p>角色只需部署一次。不要重复点击"生成 External ID"按钮，否则会导致 ID 不匹配。</p>
+  </div>
+</div>
+
+<!-- Slide 8: Phase 1 -->
+<div class="slide slide-section" data-page="8">
+  <h1>Phase 1</h1>
+  <h2>前提准备 &middot; 0.5 天</h2>
+</div>
+
+<!-- Slide 9: Phase 1 Details -->
+<div class="slide slide-content" data-page="9">
+  <h3>Phase 1: 检测项与部署项</h3>
+  <div class="grid-3" style="margin-top: 20px;">
+    <div class="card">
+      <h4 style="color: #d97706;">&#9888; 手动项（2项）</h4>
+      <ul style="padding-left: 16px;">
+        <li>Root 账户 MFA</li>
+        <li>IAM 管理员用户</li>
+      </ul>
+      <p style="margin-top: 8px; font-size: 13px;">需客户在控制台亲自操作</p>
+    </div>
+    <div class="card">
+      <h4 style="color: #037f51;">&#9889; 自动部署（4项）</h4>
+      <ul style="padding-left: 16px;">
+        <li>CloudTrail 审计</li>
+        <li>AWS Config 合规</li>
+        <li>VPC Flow Logs</li>
+        <li>Budgets 成本告警</li>
+      </ul>
+      <p style="margin-top: 8px; font-size: 13px;">一键部署，通过 CloudFormation</p>
+    </div>
+    <div class="card">
+      <h4 style="color: #0972d3;">&#128737; 推荐加固（3项）</h4>
+      <ul style="padding-left: 16px;">
+        <li>S3 公开访问阻止</li>
+        <li>EBS 默认加密</li>
+        <li>IAM 密码策略</li>
+      </ul>
+      <p style="margin-top: 8px; font-size: 13px;">按需启用，不阻塞流程</p>
+    </div>
+  </div>
+</div>
+
+<!-- Slide 10: Phase 2 -->
+<div class="slide slide-section" data-page="10">
+  <h1>Phase 2</h1>
+  <h2>检测启用 &middot; 0.5 天 &middot; 全自动</h2>
+</div>
+
+<!-- Slide 11: Phase 2 Details -->
+<div class="slide slide-content" data-page="11">
+  <h3>Phase 2: 启用检测引擎</h3>
+  <div class="grid-2" style="margin-top: 20px;">
+    <div class="card">
+      <h4>&#128065; Amazon GuardDuty</h4>
+      <ul style="padding-left: 16px;">
+        <li>ML 威胁检测引擎</li>
+        <li>发现频率调至 <b>15 分钟</b></li>
+        <li>可生成样本发现验证链路</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>&#128202; AWS Security Hub</h4>
+      <ul style="padding-left: 16px;">
+        <li>启用 FSBP + CIS 标准</li>
+        <li>PCI DSS 按需开启</li>
+        <li>聚合所有安全发现</li>
+      </ul>
+    </div>
+  </div>
+  <div class="card" style="margin-top: 20px;">
+    <h4>&#128737; IAM Access Analyzer（推荐）</h4>
+    <p>检测资源是否被外部实体意外访问，FSBP 要求项。单独启用按钮，不阻塞主流程。</p>
+  </div>
+</div>
+
+<!-- Slide 12: Phase 3 -->
+<div class="slide slide-section" data-page="12">
+  <h1>Phase 3</h1>
+  <h2>通知路由 &middot; 1 天</h2>
+</div>
+
+<!-- Slide 13: Phase 3 Details -->
+<div class="slide slide-content" data-page="13">
+  <h3>Phase 3: 告警通知链路</h3>
+  <div class="grid-2" style="margin-top: 20px;">
+    <div class="card">
+      <h4>&#128268; EventBridge 路由规则</h4>
+      <ul style="padding-left: 16px;">
+        <li><span class="badge badge-red" style="font-size: 12px;">高危</span> severity &ge; 7 &rarr; 立即告警 + 自动修复</li>
+        <li><span class="badge badge-orange" style="font-size: 12px;">中危</span> MEDIUM &rarr; 邮件通知</li>
+        <li>低危 &rarr; 仅记录</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>&#128231; SNS 通知渠道</h4>
+      <ul style="padding-left: 16px;">
+        <li>创建 SNS Topic</li>
+        <li>订阅运维邮箱</li>
+        <li>可选 Slack 集成</li>
+        <li>发送测试通知验证</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- Slide 14: Phase 4 -->
+<div class="slide slide-section" data-page="14">
+  <h1>Phase 4</h1>
+  <h2>自动修复 &middot; 2 天</h2>
+</div>
+
+<!-- Slide 15: Phase 4 Details -->
+<div class="slide slide-content" data-page="15">
+  <h3>Phase 4: AWS 官方 ASR 方案 (SO0111)</h3>
+  <div class="grid-2" style="margin-top: 20px;">
+    <div class="card">
+      <h4>部署内容</h4>
+      <ul style="padding-left: 16px;">
+        <li>SHARR 编排器（Step Functions）</li>
+        <li>200+ 修复 Lambda 函数</li>
+        <li>EventBridge 触发规则</li>
+        <li>最小权限 IAM 角色</li>
+      </ul>
+      <p style="margin-top: 8px; font-size: 13px;">首次部署约 15-20 分钟（含嵌套堆栈）</p>
+    </div>
+    <div class="card">
+      <h4>内置修复能力（举例）</h4>
+      <ul style="padding-left: 16px;">
+        <li>S3 公开访问阻断</li>
+        <li>安全组高危端口收敛</li>
+        <li>CloudTrail 日志加密</li>
+        <li>IAM 密钥轮换</li>
+        <li>RDS 公开访问阻断</li>
+        <li>EBS 默认加密</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- Slide 16: Phase 5 -->
+<div class="slide slide-section" data-page="16">
+  <h1>Phase 5</h1>
+  <h2>验收交接 &middot; 1 天</h2>
+</div>
+
+<!-- Slide 17: Phase 5 Details -->
+<div class="slide slide-content" data-page="17">
+  <h3>Phase 5: 验收仪表盘</h3>
+  <div class="grid-4" style="margin-top: 20px;">
+    <div class="card" style="text-align: center;">
+      <h4>合规评分</h4>
+      <div style="font-size: 36px; font-weight: 700; color: #56b8ff;">82<span style="font-size: 20px; color: #8a97a8;">/100</span></div>
+      <p>实时 Security Hub 数据</p>
+    </div>
+    <div class="card" style="text-align: center;">
+      <h4>检测数据源</h4>
+      <div style="font-size: 36px; font-weight: 700; color: #037f51;">4<span style="font-size: 20px; color: #8a97a8;">/4</span></div>
+      <p>GuardDuty+SH+CT+Config</p>
+    </div>
+    <div class="card" style="text-align: center;">
+      <h4>ASR 修复</h4>
+      <div style="font-size: 36px; font-weight: 700; color: #d97706;">Active</div>
+      <p>200+ Playbook 就绪</p>
+    </div>
+    <div class="card" style="text-align: center;">
+      <h4>健康检查</h4>
+      <div style="font-size: 36px; font-weight: 700; color: #037f51;">6<span style="font-size: 20px; color: #8a97a8;">/6</span></div>
+      <p>全部通过即可交接</p>
+    </div>
+  </div>
+  <div style="margin-top: 24px;">
+    <ul>
+      <li>不合规项详情列表 + 控制台直达链接</li>
+      <li>修复历史记录（Step Functions 执行日志）</li>
+      <li>一键生成交付报告</li>
+    </ul>
+  </div>
+</div>
+
+<!-- Slide 18: Cost -->
+<div class="slide slide-content" data-page="18">
+  <h3>月度运行成本估算（典型 SMB）</h3>
+  <table style="margin-top: 20px;">
+    <tr><th>资源</th><th>计费方式</th><th>月估算</th></tr>
+    <tr><td>CloudTrail</td><td>首条 Trail 管理事件免费</td><td><b>$0</b></td></tr>
+    <tr><td>AWS Config</td><td>$0.003/配置项录制</td><td><b>$3-15</b></td></tr>
+    <tr><td>VPC Flow Logs</td><td>CW Logs $0.50/GB</td><td><b>$1-3</b></td></tr>
+    <tr><td>GuardDuty</td><td>按数据量（30天免费）</td><td><b>$1-4</b></td></tr>
+    <tr><td>Security Hub</td><td>前10万次免费</td><td><b>$1-5</b></td></tr>
+    <tr><td>EventBridge / SNS / SFN</td><td>按事件量</td><td><b>&lt;$1</b></td></tr>
+  </table>
+  <div style="text-align: center; margin-top: 30px;">
+    <span class="cost">$6-28</span> <span class="cost-unit">/ 月</span>
+  </div>
+</div>
+
+<!-- Slide 19: Cleanup -->
+<div class="slide slide-content" data-page="19">
+  <h3>资源清理与回滚</h3>
+  <div class="grid-3" style="margin-top: 20px;">
+    <div class="card">
+      <h4>方式 1: 页面按钮</h4>
+      <p>Phase 5 底部 &rarr; 清理按钮 &rarr; 弹窗确认 &rarr; 自动逆序删除所有堆栈</p>
+      <p style="margin-top: 8px;"><span class="badge badge-green" style="font-size: 12px;">推荐</span></p>
+    </div>
+    <div class="card">
+      <h4>方式 2: CLI 命令</h4>
+      <p>按逆序手动执行 delete-stack：ASR &rarr; Routing &rarr; Foundation &rarr; Role</p>
+    </div>
+    <div class="card">
+      <h4>注意事项</h4>
+      <ul style="padding-left: 16px;">
+        <li>S3 桶需先清空</li>
+        <li>工具会自动清空+删除桶</li>
+        <li>失败项支持重试</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- Slide 20: Q&A -->
+<div class="slide slide-summary" data-page="20">
+  <h1>Q & A</h1>
+  <div class="subtitle" style="color: rgba(255,255,255,0.7); margin-top: 16px;">
+    感谢参加培训
+  </div>
+  <div style="margin-top: 40px; font-size: 16px; color: rgba(255,255,255,0.5);">
+    Norvex &middot; MDR for SMBs &middot; 2026
+  </div>
+</div>
+
+<script>
+// Keyboard navigation
+let current = 0;
+const slides = document.querySelectorAll('.slide');
+function showSlide(n) {
+  slides.forEach(s => s.style.display = 'none');
+  current = Math.max(0, Math.min(n, slides.length - 1));
+  slides[current].style.display = 'flex';
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); showSlide(current + 1); }
+  if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); showSlide(current - 1); }
+  if (e.key === 'Home') { e.preventDefault(); showSlide(0); }
+  if (e.key === 'End') { e.preventDefault(); showSlide(slides.length - 1); }
+});
+// Click to advance
+document.addEventListener('click', (e) => {
+  if (e.clientX > window.innerWidth / 2) showSlide(current + 1);
+  else showSlide(current - 1);
+});
+// Start
+showSlide(0);
+</script>
+
+</body>
+</html>

@@ -1,0 +1,60 @@
+{
+  "name": "send_test_notification",
+  "risk": "CHANGE",
+  "description": "向 MDR 告警 Topic 发送测试消息。",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "deploymentId": {
+        "type": "string",
+        "pattern": "^deploy-\\d{12}-(?!cn-)[a-z]{2}(-gov)?-[a-z]+-\\d$",
+        "description": "deploy-<accountId>-<region>"
+      },
+      "idempotencyKey": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+      },
+      "approvalId": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9\\-]{8,64}$"
+      }
+    },
+    "required": [
+      "deploymentId",
+      "idempotencyKey",
+      "approvalId"
+    ]
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "success": {
+        "type": "boolean"
+      },
+      "message": {
+        "type": "string"
+      },
+      "messageId": {
+        "type": "string"
+      },
+      "confirmedSubscriptions": {
+        "type": "integer"
+      },
+      "emailSubscriptions": {
+        "type": "integer"
+      },
+      "note": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "success",
+      "message",
+      "messageId",
+      "confirmedSubscriptions",
+      "emailSubscriptions"
+    ],
+    "additionalProperties": true
+  }
+}

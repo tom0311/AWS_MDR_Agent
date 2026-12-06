@@ -1,0 +1,110 @@
+{
+  "name": "check_detection_status",
+  "risk": "READ",
+  "description": "检查 GuardDuty、Security Hub 与合规标准。",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "deploymentId": {
+        "type": "string",
+        "pattern": "^deploy-\\d{12}-(?!cn-)[a-z]{2}(-gov)?-[a-z]+-\\d$",
+        "description": "deploy-<accountId>-<region>"
+      }
+    },
+    "required": [
+      "deploymentId"
+    ]
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "guardduty": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "frequency": {
+            "type": "string"
+          },
+          "detectorId": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "frequency",
+          "detail"
+        ],
+        "additionalProperties": true
+      },
+      "securityhub": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "detail"
+        ],
+        "additionalProperties": true
+      },
+      "standards": {
+        "type": "object",
+        "properties": {
+          "FSBP": {
+            "type": "boolean"
+          },
+          "CIS": {
+            "type": "boolean"
+          },
+          "PCI_DSS": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "FSBP",
+          "CIS",
+          "PCI_DSS"
+        ],
+        "additionalProperties": true
+      },
+      "accessAnalyzer": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "detail"
+        ],
+        "additionalProperties": true
+      },
+      "allReady": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "guardduty",
+      "securityhub",
+      "standards",
+      "accessAnalyzer",
+      "allReady"
+    ],
+    "additionalProperties": true
+  }
+}

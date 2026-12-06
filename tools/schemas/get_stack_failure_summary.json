@@ -1,0 +1,57 @@
+{
+  "name": "get_stack_failure_summary",
+  "risk": "READ",
+  "description": "MDR 堆栈状态与最近失败原因。",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "deploymentId": {
+        "type": "string",
+        "pattern": "^deploy-\\d{12}-(?!cn-)[a-z]{2}(-gov)?-[a-z]+-\\d$",
+        "description": "deploy-<accountId>-<region>"
+      },
+      "stackName": {
+        "type": "string",
+        "enum": [
+          "mdr-foundation",
+          "mdr-routing",
+          "mdr-asr-orchestrator",
+          "MDR-CrossAccount-Role"
+        ]
+      }
+    },
+    "required": [
+      "deploymentId",
+      "stackName"
+    ]
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "stackName": {
+        "type": "string"
+      },
+      "exists": {
+        "type": "boolean"
+      },
+      "status": {
+        "type": "string"
+      },
+      "failed": {
+        "type": "boolean"
+      },
+      "reason": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "stackName",
+      "exists",
+      "status",
+      "failed",
+      "reason"
+    ],
+    "additionalProperties": true
+  }
+}
